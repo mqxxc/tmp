@@ -1,0 +1,48 @@
+cmake_minimum_required(VERSION 3.10)
+
+#项目信息
+set(PROJECT_NAME GZCameraSDK)
+set(PROJECT_VERSION ${PROJECT_VERSION_VALUE})
+project(${PROJECT_NAME} VERSION ${PROJECT_VERSION})
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+#变量以及宏设置
+
+#源码内容
+FILE (GLOB_RECURSE FILE_INCLUDE CONFIGURE_DEPENDS include/*.h include/*.hpp)
+FILE (GLOB_RECURSE FILE_SRC CONFIGURE_DEPENDS src/*.cpp)
+
+if(${BUILD_SHARED})
+    add_library(${PROJECT_NAME} SHARED
+        ${FILE_SRC}
+        ${FILE_INCLUDE}
+    )
+else()
+    add_library(${PROJECT_NAME}
+        ${FILE_SRC}
+        ${FILE_INCLUDE}
+    )
+endif()
+
+target_include_directories(${PROJECT_NAME} PRIVATE
+    ${CMAKE_SOURCE_DIR}
+)
+#配置
+add_compile_definitions(MV_CAMCTRL_EXPORTS)
+
+#第三方依赖
+find_package(libusb)
+
+target_link_libraries(${PROJECT_NAME} PRIVATE
+    libusb::libusb
+)
+
+#配置
+if (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    add_compile_options(/utf-8)
+    # release 生成 pdb
+    set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /Zi")
+    set(CMAKE_EXE_LINKER_FLAGS_RELEASE "${CMAKE_EXE_LINKER_FLAGS_RELEASE} /DEBUG /OPT:REF /OPT:ICF")
+    set(CMAKE_SHARED_LINKER_FLAGS_RELEASE "${CMAKE_SHARED_LINKER_FLAGS_RELEASE} /DEBUG /OPT:REF /OPT:ICF")
+endif()
