@@ -12,13 +12,13 @@ namespace gzs
 {
     namespace dev 
     {
-        using OutputImageCallBack = std::function<void(unsigned char * pData, MV_FRAME_OUT_INFO_EX* pFrameInfo, void* pUser)>;
+        using OutputImageCallBack = std::function<void(std::vector<char*> pData, MV_FRAME_OUT_INFO_EX* pFrameInfo, void* pUser)>;
 
         class CameraDevice
         {
         public:
-            CameraDevice();
-            virtual ~CameraDevice();
+            CameraDevice() = default;
+            virtual ~CameraDevice() = default;
 
         public:
             // 根据设备信息连接设备
@@ -29,27 +29,28 @@ namespace gzs
             virtual void disconnectDevice() = 0;
 
             // 判断设备是否连接
-            virtual bool isConnect() const = 0;
+            virtual bool isConnected() const = 0;
 
         public:
-            // 发送数据
+            // 非阻塞发送数据
             // pack:待发送数据包
             // retrun 0:成功 其他:错误码
-            virtual int send(IN const ProtocolPack& pack) = 0;
+            virtual int send(IN const ProtocolPack& pack, uint32_t timeoutMs = 3000) = 0;
 
             // 读取数据
 
-            // 尝试读取一个包
+            // 尝试读取一个包(两种读取方法都是读取流中的数据，同时仅调用一个读数据)
             // return 返回一个数据包一定需要判std::nullopt_t
-            virtual std::optional<ProtocolPack> receive() = 0;
+            virtual std::optional<ProtocolPack> receive(uint32_t timeoutMs = 3000) = 0;
 
-            // 尝试读取length字节的数据并存放在data中
+            // 尝试读取length字节的数据并覆盖到data中
             // return 实际读取数据字节数， 负数:出错
-            virtual int receive(IN OUT std::vector<char>& data, IN size_t length) = 0;
+            virtual int receive(IN OUT std::vector<char>& data, IN size_t length, uint32_t timeoutMs = 3000) = 0;
 
         public:
-            // 开启数据流
-            // return 
+            // 开启数据流(后续持续软触发)
+            // 重复调用无效果且返回0
+            // return 错误码
             virtual int startStreaming() = 0;
 
             // 关闭数据流
@@ -73,12 +74,15 @@ namespace gzs
             // key:属性枚举
             // value:获取的属性值存放处
             // return 0:获取成功 其他:错误
-            virtual int property(IN uint8_t key, IN const std::any& value) = 0;
+            virtual int setProperty(IN uint8_t key, IN const std::any& value) = 0;
 
             // get属性
             // key:属性枚举
             // return 返回属性值
-            virtual std::optional<std::any> property(IN uint8_t key) = 0;
+            virtual std::optional<std::any> getProperty(IN uint8_t key, IN const std::any& defValue = {}) = 0;
+
+            // 查询属性是否可用
+            virtual int checkProperty(IN uint8_t key) = 0;
         };
     }
 }

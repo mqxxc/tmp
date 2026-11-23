@@ -33,15 +33,15 @@ struct ProtocolPackHead
             uint8_t reserved[80];       // 预留
             uint32_t checksum;          // 校验和
         };
-        char raw[];
+        char raw[128];
     };
 };
 
 struct ProtocolPack
 {
+    ProtocolPackHead head;          //帧头
     std::vector<uint8_t> body;      //载荷(4字节对齐)
     uint32_t crcValue;              //crc(预留)
-    ProtocolPackHead head;          //帧头
 };
 
 constexpr size_t cProtocolPackHeadSize = sizeof(ProtocolPackHead);

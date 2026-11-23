@@ -9,7 +9,7 @@ int SearchDevice(IN uint32_t nTLayerType, IN OUT MV_CC_DEVICE_INFO_LIST& infoLis
     {
     case MV_USB_DEVICE:
     {
-
+        device::USBCameraDevice::searchDevice(infoList);
         return MV_OK;
     }break;
     default:break;

@@ -74,12 +74,12 @@ MV_CAMCTRL_API int __stdcall MV_CC_SetGamma();
 MV_CAMCTRL_API int __stdcall MV_CC_RotateImage();		
 
 //获取相机属性
-MV_CAMCTRL_API int __stdcall MV_CC_GetValue();
-MV_CAMCTRL_API int __stdcall MV_CC_GetValue();
-MV_CAMCTRL_API int __stdcall MV_CC_GetValue();
+MV_CAMCTRL_API int __stdcall MV_CC_GetFloatValue();
+MV_CAMCTRL_API int __stdcall MV_CC_GetEnumValue();
 
 //设置相机属性
-MV_CAMCTRL_API int __stdcall MV_CC_SetValue();
+MV_CAMCTRL_API int __stdcall MV_CC_SetFloatValue();
+MV_CAMCTRL_API int __stdcall MV_CC_SetEnumValue();
 
 #ifdef __cplusplus
 }
