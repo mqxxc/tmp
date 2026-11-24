@@ -19,9 +19,19 @@ namespace Protocol
 
     struct USBDeviceConfig
     {
-        // 连接要设备需要的参数
+        // 连接设备所需参数
+        uint16_t VID = 0;                               //厂商ID
+        uint16_t PID = 0;                               //产品ID
+        uint32_t nDeviceAddress = 0;                    //设备地址
+        std::string chSerialNumber = "";                //序列号
 
-        // 异步读取流参数
+        // 当前固件下的可用端点
+        uint8_t sendEndPoint = 0;
+        uint8_t receiveEndPoint = 0;
+
+        //其他配置参数
+
+        // 异步读取流参数(在此结构体内端点成员会被忽略)
         StreamConfig stream;
     };
 
@@ -39,4 +49,5 @@ namespace Protocol
 
 
     USBDeviceConfig mapToUSBDeviceConfig(std::map<std::string, std::any> config);
+    std::map<std::string, std::any> USBDeviceConfigToMap(const USBDeviceConfig& info);
 }
