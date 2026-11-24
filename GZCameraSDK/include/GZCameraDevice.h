@@ -38,12 +38,12 @@ namespace gzs
             virtual int send(IN const ProtocolPack& pack, uint32_t timeoutMs = 3000) = 0;
 
             // 读取数据
-
-            // 尝试读取一个包(两种读取方法都是读取流中的数据，同时仅调用一个读数据)
+            
+            // 同步尝试读取一个包(两种读取方法都是读取流中的数据，同时仅能调用一个读数据)
             // return 返回一个数据包一定需要判std::nullopt_t
             virtual std::optional<ProtocolPack> receive(uint32_t timeoutMs = 3000) = 0;
 
-            // 尝试读取length字节的数据并覆盖到data中
+            // 同步尝试读取length字节的数据并覆盖到data中
             // return 实际读取数据字节数， 负数:出错
             virtual int receive(IN OUT std::vector<char>& data, IN size_t length, uint32_t timeoutMs = 3000) = 0;
 
@@ -72,17 +72,17 @@ namespace gzs
         public:
             // set属性
             // key:属性枚举
-            // value:获取的属性值存放处
+            // value:获取的属性值覆盖value
             // return 0:获取成功 其他:错误
-            virtual int setProperty(IN uint8_t key, IN const std::any& value) = 0;
+            virtual int setProperty(IN uint32_t key, IN OUT const std::any& value) = 0;
 
             // get属性
             // key:属性枚举
             // return 返回属性值
-            virtual std::optional<std::any> getProperty(IN uint8_t key, IN const std::any& defValue = {}) = 0;
+            virtual std::optional<std::any> getProperty(IN uint32_t key, IN const std::any& defValue = {}) = 0;
 
             // 查询属性是否可用
-            virtual int checkProperty(IN uint8_t key) = 0;
+            virtual int checkProperty(IN uint32_t key) = 0;
         };
     }
 }

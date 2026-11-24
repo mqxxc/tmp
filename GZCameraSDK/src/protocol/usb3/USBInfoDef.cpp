@@ -76,7 +76,7 @@ namespace Protocol
         config.emplace("VID", info.VID);
         config.emplace("PID", info.PID);
         config.emplace("nDeviceAddress", info.nDeviceAddress);
-        config.emplace("nDeviceAddress", info.nDeviceAddress);
+        config.emplace("chSerialNumber", info.chSerialNumber);
 
         // 流信息
         config.emplace("timeoutMs", info.stream.timeoutMs);

@@ -3,13 +3,13 @@
 
 namespace Protocol
 {
-    class USBDevice : public ProtocolBase
+    class USBTransportLayer : public ProtocolBase
     {
     public:
-        USBDevice(const std::map<std::string, std::any>& config = {});
-        USBDevice(USBDevice&& other);
-        USBDevice(const USBDevice&)  = delete;
-        ~USBDevice();
+        USBTransportLayer(const std::map<std::string, std::any>& config = {});
+        USBTransportLayer(USBTransportLayer&& other);
+        USBTransportLayer(const USBTransportLayer&)  = delete;
+        ~USBTransportLayer();
 
         //连接
         virtual int connect(const std::map<std::string, std::any>& config = {}) override;
@@ -41,7 +41,7 @@ namespace Protocol
         virtual void setProtocolConfig(const std::map<std::string, std::any>& config) override;
 
     private:
-        class USBDeviceImpl;
-        USBDeviceImpl* d;
+        class USBTransportLayerImpl;
+        USBTransportLayerImpl* d;
     };
 }

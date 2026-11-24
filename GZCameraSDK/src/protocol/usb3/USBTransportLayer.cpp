@@ -1,38 +1,38 @@
-#include "include/internal/protocol/usb3/USBDevice.h"
+#include "include/internal/protocol/usb3/USBTransportLayer.h"
 #include "include/MvErrorDefine.h"
 #include "include/internal/protocol/usb3/libusbDriv.h"
 
 
 namespace Protocol
 {
-    class USBDevice::USBDeviceImpl
+    class USBTransportLayer::USBTransportLayerImpl
     {
     public:
-        USBDeviceImpl(USBDevice* q) { this->q = q; }
+        USBTransportLayerImpl(USBTransportLayer* q) { this->q = q; }
 
     public:
         libusbDriv* m_driv = nullptr;
         USBDeviceConfig m_config;
 
     private:
-        USBDevice* q;
+        USBTransportLayer* q;
     };
 
 
-    USBDevice::USBDevice(const std::map<std::string, std::any>& config)
+    USBTransportLayer::USBTransportLayer(const std::map<std::string, std::any>& config)
         : ProtocolBase()
-        , d(new USBDeviceImpl(this))
+        , d(new USBTransportLayerImpl(this))
     {
         setProtocolConfig(config);
     }
 
-    USBDevice::USBDevice(USBDevice&& other)
+    USBTransportLayer::USBTransportLayer(USBTransportLayer&& other)
     {
         this-> d = other.d;
         other.d = nullptr;
     }
 
-    USBDevice::~USBDevice()
+    USBTransportLayer::~USBTransportLayer()
     {
         disconnect();
 
@@ -44,7 +44,7 @@ namespace Protocol
         delete d;
     }
 
-    int USBDevice::connect(const std::map<std::string, std::any>& config)
+    int USBTransportLayer::connect(const std::map<std::string, std::any>& config)
     {
         setProtocolConfig(config);
 
@@ -72,7 +72,7 @@ namespace Protocol
         return res;
     }
 
-    int USBDevice::disconnect()
+    int USBTransportLayer::disconnect()
     {
         if(d == nullptr || d->m_driv == nullptr)
         {
@@ -83,7 +83,7 @@ namespace Protocol
         return MV_OK;
     }
 
-    int USBDevice::send(const char* data, size_t length, uint32_t timeOutMs)
+    int USBTransportLayer::send(const char* data, size_t length, uint32_t timeOutMs)
     {
         std::vector<uint8_t> tmp;
         tmp.resize(length);
@@ -91,7 +91,7 @@ namespace Protocol
         return send(tmp, timeOutMs);
     }
 
-    int USBDevice::send(const uint8_t* data, size_t length, uint32_t timeOutMs)
+    int USBTransportLayer::send(const uint8_t* data, size_t length, uint32_t timeOutMs)
     {
         std::vector<uint8_t> tmp;
         tmp.resize(length);
@@ -99,13 +99,13 @@ namespace Protocol
         return send(tmp, timeOutMs);
     }
 
-    int USBDevice::send(const std::vector<char>& data, uint32_t timeOutMs)
+    int USBTransportLayer::send(const std::vector<char>& data, uint32_t timeOutMs)
     {
         std::vector<uint8_t> tmp(data.begin(), data.end());
         return send(tmp, timeOutMs);
     }
 
-    int USBDevice::send(const std::vector<uint8_t>& data, uint32_t timeOutMs)
+    int USBTransportLayer::send(const std::vector<uint8_t>& data, uint32_t timeOutMs)
     {
         if(d == nullptr || d->m_driv == nullptr)
         {
@@ -121,7 +121,7 @@ namespace Protocol
         return d->m_driv->write(data, d->m_config.sendEndPoint, timeOutMs, nullptr);
     }
 
-    int USBDevice::sendSync(const char* data, size_t length, uint32_t timeOutMs)
+    int USBTransportLayer::sendSync(const char* data, size_t length, uint32_t timeOutMs)
     {
         std::vector<uint8_t> tmp;
         tmp.resize(length);
@@ -129,7 +129,7 @@ namespace Protocol
         return sendSync(tmp, timeOutMs);
     } 
 
-    int USBDevice::sendSync(const uint8_t* data, size_t length, uint32_t timeOutMs)
+    int USBTransportLayer::sendSync(const uint8_t* data, size_t length, uint32_t timeOutMs)
     {
         std::vector<uint8_t> tmp;
         tmp.resize(length);
@@ -137,13 +137,13 @@ namespace Protocol
         return sendSync(tmp, timeOutMs);
     } 
 
-    int USBDevice::sendSync(const std::vector<char>& data, uint32_t timeOutMs)
+    int USBTransportLayer::sendSync(const std::vector<char>& data, uint32_t timeOutMs)
     {
         std::vector<uint8_t> tmp(data.begin(), data.end());
         return sendSync(tmp, timeOutMs);
     } 
 
-    int USBDevice::sendSync(const std::vector<uint8_t>& data, uint32_t timeOutMs)
+    int USBTransportLayer::sendSync(const std::vector<uint8_t>& data, uint32_t timeOutMs)
     {
         if(d == nullptr || d->m_driv == nullptr)
         {
@@ -158,7 +158,7 @@ namespace Protocol
         return d->m_driv->writeSync(data, d->m_config.sendEndPoint);
     }
 
-    int USBDevice::receive(std::vector<uint8_t>& data, size_t expectationSize, uint32_t timeOutMs)
+    int USBTransportLayer::receive(std::vector<uint8_t>& data, size_t expectationSize, uint32_t timeOutMs)
     {
         if(d == nullptr || d->m_driv == nullptr)
         {
@@ -180,7 +180,7 @@ namespace Protocol
         return d->m_driv->read(d->m_config.receiveEndPoint, data, expectationSize, timeOutMs);
     }
 
-    int USBDevice::setReceiveBackCall(ReceiveBackCall fun, void* userData)
+    int USBTransportLayer::setReceiveBackCall(ReceiveBackCall fun, void* userData)
     {
         if(d == nullptr || d->m_driv == nullptr)
         {
@@ -212,7 +212,7 @@ namespace Protocol
         return MV_OK;
     }
 
-    void USBDevice::setProtocolConfig(const std::map<std::string, std::any>& config)
+    void USBTransportLayer::setProtocolConfig(const std::map<std::string, std::any>& config)
     {
         ProtocolBase::setProtocolConfig(config);
 
@@ -220,7 +220,7 @@ namespace Protocol
         d->m_config = Protocol::mapToUSBDeviceConfig(config);
     }
 
-    ProtocolCapabilities USBDevice::capabilities() const
+    ProtocolCapabilities USBTransportLayer::capabilities() const
     {
         return {};
     }
