@@ -1,0 +1,8 @@
+.vscode
+build
+doc
+back
+
+CMakeUserPresets.json
+UserConfig.cmake
+.clangd

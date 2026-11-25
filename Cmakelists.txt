@@ -1,0 +1,18 @@
+cmake_minimum_required(VERSION 3.10)
+
+if(EXISTS ${CMAKE_SOURCE_DIR}/UserConfig.cmake)
+    include(${CMAKE_SOURCE_DIR}/UserConfig.cmake)
+else()
+    message("the UserConfig.cmake not found!!!")
+endif()
+
+#项目信息
+set(PROJECT_NAME GZCameraApp)
+set(PROJECT_VERSION ${PROJECT_VERSION_VALUE})
+project(${PROJECT_NAME} VERSION ${PROJECT_VERSION})
+
+#配置
+set(CMAKE_INCLUDE_CURRENT_DIR ON)
+
+#工程
+add_subdirectory(GZCameraApp)
