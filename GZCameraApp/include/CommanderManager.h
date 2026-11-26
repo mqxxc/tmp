@@ -1,0 +1,56 @@
+#pragma once
+#include <list>
+#include <memory>
+#include <vector>
+
+namespace gzs::app
+{
+    class CommanderBase;
+    class DDRCommunication;
+
+    /**
+     * @brief Commander管理类，由此注册所有命令类并给出能够处理当前帧包的命令类对象
+     * 
+     */
+    class CommanderManager
+    {
+    public:
+        CommanderManager();
+        ~CommanderManager() = default;
+
+        /**
+         * @brief 探测帧数据返回对应的命令指针
+         * 
+         * @param msg 一个完整的请求包
+         * @return std::shared_ptr<CommanderBase> 返回第一个探测成功的命令指针，否者返回空
+         */
+        std::shared_ptr<CommanderBase> dispatch(const std::vector<uint8_t>& msg);
+
+        /**
+         * @brief 获取DDR操作对象
+         * 
+         * @return std::shared_ptr<DDRCommunication> DDR操作对象
+         */
+        inline std::shared_ptr<DDRCommunication> ddrHandle() const { return m_DDR; }
+
+    protected:
+        /**
+         * @brief 初始化注册所有命令
+         * 
+         */
+        void initRegisterAll();
+
+    protected:
+        /**
+         * @brief DDR操作封装类
+         * 
+         */
+        std::shared_ptr<DDRCommunication> m_DDR = nullptr;
+         
+        /**
+         * @brief 已注册的命令列表
+         * 
+         */
+        std::list<std::shared_ptr<CommanderBase>> m_commanders; 
+    };
+}
