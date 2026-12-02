@@ -15,24 +15,27 @@ namespace Protocol
         virtual int connect(const std::map<std::string, std::any>& config = {}) override;
         virtual int disconnect() override;
 
-        //发送数据
-        //异步发送数据
+        // ---------异步发送数据---------
         virtual int send(const char* data, size_t length, uint32_t timeOutMs = 0) override;
         virtual int send(const uint8_t* data, size_t length, uint32_t timeOutMs = 0) override;
         virtual int send(const std::vector<char>& data, uint32_t timeOutMs = 0) override;
         virtual int send(const std::vector<uint8_t>& data, uint32_t timeOutMs = 0) override;
 
-        //同步发送数据
+        // ---------同步发送数据---------
         virtual int sendSync(const char* data, size_t length, uint32_t timeOutMs = 0) override;
         virtual int sendSync(const uint8_t* data, size_t length, uint32_t timeOutMs = 0) override;
         virtual int sendSync(const std::vector<char>& data, uint32_t timeOutMs = 0) override;
         virtual int sendSync(const std::vector<uint8_t>& data, uint32_t timeOutMs = 0) override;
 
-        //读取数据
-        //同步读取数据
-        virtual int receive(std::vector<uint8_t>& data, size_t expectationSize, uint32_t timeOutMs = 0) override;
-        //设置异步读取数据回调函数
+        // ---------同步读取数据---------
+        virtual int receive(std::vector<uint8_t>& data, uint32_t timeOutMs = 0) override;
+
+        virtual int receiveCrtInfo(std::vector<uint8_t>& data, uint32_t timeOutMs = 0) override;
+
+        // ---------设置异步读取数据回调函数---------
         virtual int setReceiveBackCall(ReceiveBackCall fun, void* userData) override;
+
+        virtual int setReceiveCrtInfoBackCall(ReceiveBackCall fun, void* userData) override;
 
         //协议能力(可忽略当前仅一种协议,暂未实现，当前处于占位)
         virtual ProtocolCapabilities capabilities() const override;
