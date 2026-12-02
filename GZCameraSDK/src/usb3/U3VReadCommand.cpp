@@ -67,7 +67,7 @@ namespace device
         return ACKID;
     }
 
-    std::vector<char> U3VReadCommand::payload() const
+    std::vector<uint8_t> U3VReadCommand::payload() const
     {
         if(m_rawData == nullptr)
         {
@@ -80,7 +80,7 @@ namespace device
             return {};
         }
 
-        std::vector<char> ret(length, 0x0);
+        std::vector<uint8_t> ret(length, 0x0);
 
         memcpy(ret.data(), m_rawData + 12, length);
 

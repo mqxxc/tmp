@@ -5,10 +5,10 @@ namespace device
     U3VCommand::U3VCommand()
         : gzs::dev::ProtocolPack()
     {
-        m_ref = std::make_shared<char>(0x00);
+        m_ref = std::make_shared<uint8_t>(0x00);
     }
 
-    U3VCommand::U3VCommand(char* data, size_t length, std::function<void(char*)> destruct)
+    U3VCommand::U3VCommand(uint8_t* data, size_t length, std::function<void(uint8_t*)> destruct)
         : gzs::dev::ProtocolPack(data, length, destruct)
     {
         fromData(data, length,destruct);
@@ -41,23 +41,23 @@ namespace device
         clear();
     }
 
-    void U3VCommand::fromData(const std::vector<char>& data)
+    void U3VCommand::fromData(const std::vector<uint8_t>& data)
     {
         clear();
-        m_ref = std::make_shared<char>(0x00);
+        m_ref = std::make_shared<uint8_t>(0x00);
 
         m_length = data.size();
-        m_rawData = new char[m_length];
+        m_rawData = new uint8_t[m_length];
         memcpy(m_rawData, data.data(), m_length);
     }
 
-    void U3VCommand::fromData(char* data, size_t length, std::function<void(char*)> destruct)
+    void U3VCommand::fromData(uint8_t* data, size_t length, std::function<void(uint8_t*)> destruct)
     {
         clear();
-        m_ref = std::make_shared<char>(0x00);
+        m_ref = std::make_shared<uint8_t>(0x00);
 
         m_length = length;
-        m_rawData = new char[m_length];
+        m_rawData = new uint8_t[m_length];
         memcpy(m_rawData, data, m_length);
 
         m_destruct = destruct;
@@ -82,21 +82,21 @@ namespace device
         m_length = 0;
     }
 
-    std::vector<char> U3VCommand::toData() const
+    std::vector<uint8_t> U3VCommand::toData() const
     {
-        std::vector<char> res;
+        std::vector<uint8_t> res;
         res.resize(m_length, 0x00);
 
         memcpy(res.data(), m_rawData, m_length);
         return res;
     }
 
-    char* U3VCommand::data()
+    uint8_t* U3VCommand::data()
     {
         return m_rawData;
     }
 
-    const char* U3VCommand::data() const
+    const uint8_t* U3VCommand::data() const
     {
         return m_rawData;
     }

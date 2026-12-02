@@ -9,7 +9,7 @@ namespace device
     {
     }
 
-    U3VWriteCommand::U3VWriteCommand(char* data, size_t length, std::function<void(char*)> destruct)
+    U3VWriteCommand::U3VWriteCommand(uint8_t* data, size_t length, std::function<void(uint8_t*)> destruct)
         : U3VCommand(data, length, destruct)
     {
     }
@@ -32,14 +32,14 @@ namespace device
         }
 
         m_length = c_PackLength;
-        m_rawData = new char[m_length];
+        m_rawData = new uint8_t[m_length];
 
         if(m_ref == nullptr)
         {
-            m_ref = std::make_shared<char>(0x00);
+            m_ref = std::make_shared<uint8_t>(0x00);
         }
 
-        memcpy(m_rawData, (char*)&c_Prefix, sizeof(c_Prefix));
+        memcpy(m_rawData, (uint8_t*)&c_Prefix, sizeof(c_Prefix));
 
     }
 

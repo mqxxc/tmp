@@ -7,7 +7,7 @@ namespace device
     {
     public:
         U3VReadCommand();
-        U3VReadCommand(char* data, size_t length, std::function<void(char*)> destruct);
+        U3VReadCommand(uint8_t* data, size_t length, std::function<void(uint8_t*)> destruct);
         
         virtual ~U3VReadCommand();
 
@@ -56,8 +56,8 @@ namespace device
         /**
          * @brief 寄存器返回的数据
          * 
-         * @return std::vector<char*> 
+         * @return std::vector<uint8_t*> 
          */
-        std::vector<char> payload() const;
+        std::vector<uint8_t> payload() const;
     };
 }

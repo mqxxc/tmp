@@ -11,7 +11,7 @@ namespace device
     {
     public:
         U3VWriteCommand();
-        U3VWriteCommand(char* data, size_t length, std::function<void(char*)> destruct);
+        U3VWriteCommand(uint8_t* data, size_t length, std::function<void(uint8_t*)> destruct);
         
         virtual ~U3VWriteCommand();
 
