@@ -1,15 +1,14 @@
 #pragma once
 #include "include/ProtocolPack.h"
-#include <memory>
 
 namespace device
 {
     const uint32_t c_Prefix = 0x55335643;
+
     /**
      * @brief 控制命令包装类基类
      * 
      */
-     
     class U3VPackBase : public gzs::dev::ProtocolPack
     {
     public:

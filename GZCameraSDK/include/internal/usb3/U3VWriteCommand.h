@@ -1,5 +1,5 @@
 #pragma once
-#include "U3VCommand.h"
+#include "U3VPackBase.h"
 
 namespace device
 {
@@ -7,13 +7,11 @@ namespace device
      * @brief 下发控制命令包装类
      * Prefix(4 Bytes + CCD(8 Bytes) + SCD(12 Bytes)) = 24Bytes
      */
-    class U3VWriteCommand : public U3VCommand
+    class U3VWriteCommand : public U3VPackBase
     {
     public:
         U3VWriteCommand();
-        U3VWriteCommand(uint8_t* data, size_t length, std::function<void(uint8_t*)> destruct);
-        
-        virtual ~U3VWriteCommand();
+        virtual ~U3VWriteCommand() = default;
 
     public:
         // ------------属性访问------------

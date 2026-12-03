@@ -1,5 +1,5 @@
 #pragma once
-#include "U3VCommand.h"
+#include "U3VPackBase.h"
 
 namespace device
 {
@@ -7,9 +7,7 @@ namespace device
     {
     public:
         U3VReadCommand();
-        U3VReadCommand(uint8_t* data, size_t length, std::function<void(uint8_t*)> destruct);
-        
-        virtual ~U3VReadCommand();
+        virtual ~U3VReadCommand() = default;
 
     public:
         // ------------属性访问------------
