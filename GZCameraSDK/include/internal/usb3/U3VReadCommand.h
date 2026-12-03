@@ -3,7 +3,7 @@
 
 namespace device
 {
-    class U3VReadCommand : public U3VCommand
+    class U3VReadCommand : public U3VPackBase
     {
     public:
         U3VReadCommand();

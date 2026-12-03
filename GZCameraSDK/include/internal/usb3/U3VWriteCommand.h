@@ -56,7 +56,7 @@ namespace device
          * @brief 填充具体数据
          * 
          * @param RegisterAddress 寄存器地址
-         * @param length 长度
+         * @param length 读取长度
          * @param Reserved 预留
          */
         void specificData(const uint64_t RegisterAddress, const uint16_t length, const uint16_t Reserved = 0);

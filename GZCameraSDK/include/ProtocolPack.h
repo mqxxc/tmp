@@ -1,6 +1,5 @@
 #pragma once
 #include <vector>
-#include <functional>
 
 namespace gzs::dev 
 {
@@ -12,15 +11,6 @@ namespace gzs::dev
     {
     public:
         ProtocolPack() = default;
-
-        /**
-         * @brief 将数据委托构造函数
-         * 
-         * @param data 原始数据指针
-         * @param length 原始数据长度
-         * @param destruct 当需要释放数据的时候调用的回调
-         */
-        ProtocolPack(uint8_t* data, size_t length, std::function<void(uint8_t*)> destruct) {}
         virtual ~ProtocolPack() = default;
 
     public:
@@ -32,13 +22,11 @@ namespace gzs::dev
         virtual void fromData(const std::vector<uint8_t>& data) = 0;
 
         /**
-         * @brief 将原始数据委托给本类，原始数据生命周期由本类控制
+         * @brief 将原始数据移动到本类 原始数据生命周期由本类控制
          * 
          * @param data 原始数据
-         * @param length 原始数据长度
-         * @param destruct 当需要释放数据的时候调用的回调
          */
-        virtual void fromData(uint8_t* data, size_t length, std::function<void(uint8_t*)> destruct) = 0;
+        virtual void fromData(std::vector<uint8_t>&& data) = 0;
 
         /**
          * @brief 将本类所有参数转化为二进制数据并返回数据
@@ -67,5 +55,19 @@ namespace gzs::dev
          * @return size_t 
          */
         virtual size_t dataLength() const = 0;
+
+        /**
+         * @brief 清理数据
+         * 
+         */
+        virtual void clear() = 0;
+
+        /**
+         * @brief 向数据后追加数据
+         * 
+         */
+        virtual void appendData(const std::vector<uint8_t>& data) = 0;
+
+        //virtual bool is
     };
 }
