@@ -188,19 +188,10 @@ namespace Protocol
          * @return const DeviceConfiguration 当前激活的配置信息
          */
         const DeviceConfiguration curActivateConfig() const;
-        
-        /**
-         * @brief 设置当前搜索设备得协议条件，默认支持UVC、USB3 Vision,除非需要支持非标准设备时无需修改
-         * 
-         * @param agreements 
-         */
-        static void setSupportAgreement(const std::vector<EndPointAgreement>& agreements);
-        static std::vector<EndPointAgreement> supportAgreement();
-
 
     #ifdef _DEBUG
         // 运行统计(调试/监控用)
-        Protocol::StreamStats streamStats() const;
+        Protocol::StreamStats streamStats(const EndpointInfo& endpoint) const;
     #endif
 
     private:

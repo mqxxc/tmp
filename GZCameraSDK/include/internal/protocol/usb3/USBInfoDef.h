@@ -48,7 +48,6 @@ namespace Protocol
         uint16_t wBytesPerInterval = 0;     // 每个服务间隔最大传输数据字节数(在等时端点中可以用于表示一个等时包的大小)
         uint16_t maxPacketSize = 0;         // 端点可发送或接收单个数据包大小 
         int interfaceNumber = -1;           // 端点所在的接口
-        bool isValid = false;               // 当前端点是否可用(由于UVC协议控制端点走的是设备0端点,U3V协议使用非0端点)
     };
 
     // ================= 设备配置 =================
@@ -102,21 +101,4 @@ namespace Protocol
     };
 
     std::set<int> interfaceNumFromDeviceConfig(const DeviceConfiguration& config);
-
-    using LocateCrtInEndPointFun = std::function<bool(uint8_t interfaceClass, uint8_t interfaceSubClass, bool isIN, uint8_t pointType)>;
-    using LocateCrtOutEndPointFun = std::function<bool(uint8_t interfaceClass, uint8_t interfaceSubClass, bool isIN, uint8_t pointType)>;
-    using LocateStreamEndPointFun = std::function<bool(uint8_t interfaceClass, uint8_t interfaceSubClass, bool isIN, uint8_t pointType)>;
-    using LocateEventEndPointFun = std::function<bool(uint8_t interfaceClass, uint8_t interfaceSubClass, bool isIN, uint8_t pointType)>;
-
-    using SearchSuccess = std::function<bool(const DeviceConfiguration& info)>;
-
-    struct EndPointAgreement
-    {
-        LocateCrtInEndPointFun crtIN = nullptr;
-        LocateCrtOutEndPointFun crtOut = nullptr;
-        LocateStreamEndPointFun stream = nullptr;
-        LocateEventEndPointFun event = nullptr;
-
-        SearchSuccess isSuccess = nullptr;
-    };
 }

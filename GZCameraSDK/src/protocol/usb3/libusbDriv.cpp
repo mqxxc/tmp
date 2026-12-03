@@ -58,171 +58,72 @@ namespace Protocol
         }
     }
 
-    // ---- USB3Vision 协议端点搜搜条件 ---- 
-    // crtIn: 属于0x00接口, Bulk IN
-    // crtOut:属于0x00接口, Bulk OUT
-    // stream: 属于0x02接口, Bulk IN
-    // event: 可选,属于0x01接口, Bulk IN
-    bool isCrtInEndpoint_U3V(uint8_t interfaceClass, uint8_t interfaceNum, bool isIN, uint8_t pointType)
-    {
-        return interfaceClass == LIBUSB_CLASS_MISCELLANEOUS &&
-             interfaceNum == 0x00 &&
-             isIN &&
-             (pointType & LIBUSB_TRANSFER_TYPE_MASK) == LIBUSB_TRANSFER_TYPE_BULK;
-    }
-
-    bool isCrtOutEndpoint_U3V(uint8_t interfaceClass, uint8_t interfaceNum, bool isIN, uint8_t pointType)
-    {
-        return interfaceClass == LIBUSB_CLASS_MISCELLANEOUS &&
-             interfaceNum == 0x00 &&
-             !isIN &&
-             (pointType & LIBUSB_TRANSFER_TYPE_MASK) == LIBUSB_TRANSFER_TYPE_BULK;
-    }
-
-    bool isSteamEndpoint_U3V(uint8_t interfaceClass, uint8_t interfaceNum, bool isIN, uint8_t pointType)
-    {
-        return interfaceClass == LIBUSB_CLASS_MISCELLANEOUS &&
-             interfaceNum == 0x02 &&
-             isIN &&
-             (pointType & LIBUSB_TRANSFER_TYPE_MASK) == LIBUSB_TRANSFER_TYPE_BULK;
-    }
-
-    bool isEventEndpoint_U3V(uint8_t interfaceClass, uint8_t interfaceNum, bool isIN, uint8_t pointType)
-    {
-        return interfaceClass == LIBUSB_CLASS_MISCELLANEOUS &&
-             interfaceNum == 0x01 &&
-             isIN &&
-             (pointType & LIBUSB_TRANSFER_TYPE_MASK) == LIBUSB_TRANSFER_TYPE_BULK;
-    }
-
-    // 查找到所有需要的端点
-    bool isScanFinish_U3V(const DeviceConfiguration& info)
-    {
-        return info.crtINEndPoint.endPoint != 0 
-            && info.crtOUTEndPoint.endPoint != 0
-            && info.streamEndPoint.endPoint != 0;
-    }
-
-    // ---- UVC 协议端点搜搜条件 ---- 
-    // 控制端点(输入和输出): 所属接口为设备级(端点0)bEndpointAddress固定为0x00(OUT)和0x80(IN)
-    // 流端点: 视频流接口(vs)接口下某个备用设置中(Alt>0)中的同步或批量端点, IN方向
-    // 事件端点: 可选,视频控制接口(VC)接口描述符之后，中断类型(bmAttributes的BIT0-1为11), IN方向
-    bool isCrtInEndpoint_UVC(uint8_t interfaceClass, uint8_t interfaceSubClass, bool isIN, uint8_t pointType)
-    {
-        return false;
-    }
-
-    bool isCrtOutEndpoint_UVC(uint8_t interfaceClass, uint8_t interfaceSubClass, bool isIN, uint8_t pointType)
-    {
-        return false;
-    }
-
-    bool isSteamEndpoint_UVC(uint8_t interfaceClass, uint8_t interfaceSubClass, bool isIN, uint8_t pointType)
-    {
-        uint8_t transferType = (pointType & LIBUSB_TRANSFER_TYPE_MASK);
-        return interfaceClass == LIBUSB_CLASS_VIDEO &&
-             interfaceSubClass == 0x02 &&
-             isIN &&
-             ( transferType == LIBUSB_TRANSFER_TYPE_BULK || transferType == LIBUSB_TRANSFER_TYPE_ISOCHRONOUS);
-    }
-
-    bool isEventEndpoint_UVC(uint8_t interfaceClass, uint8_t interfaceSubClass, bool isIN, uint8_t pointType)
-    {
-        uint8_t transferType = (pointType & LIBUSB_TRANSFER_TYPE_MASK);
-        return interfaceClass == LIBUSB_CLASS_VIDEO &&
-             interfaceSubClass == 0x01 &&
-             isIN && 
-             (transferType == LIBUSB_TRANSFER_TYPE_INTERRUPT);
-    }
-
-    // 查找到所有需要的端点
-    bool isScanFinish_UVC(const DeviceConfiguration& info)
-    {
-        return info.crtINEndPoint.endPoint == 0 
-            && info.crtOUTEndPoint.endPoint == 0
-            && info.streamEndPoint.endPoint != 0;
-    }
-
-
-    // ---- 当前搜索设备满足条件协议(默搜索支持 UCV、USB3Vision协议) ---- 
-    static std::vector<EndPointAgreement> g_agreements = {
-        {
-            isCrtInEndpoint_U3V, 
-            isCrtOutEndpoint_U3V, 
-            isSteamEndpoint_U3V, 
-            isEventEndpoint_U3V, 
-            isScanFinish_U3V 
-        },
-        {
-            isCrtInEndpoint_UVC,
-            isCrtOutEndpoint_UVC,
-            isSteamEndpoint_UVC,
-            isEventEndpoint_UVC,
-            isScanFinish_UVC
-        }
-    };
-
-    // 端点是IN方向
+    
+    /**
+     * @brief 确定端点方向
+     * 
+     * @param endpoint 端点描述符结构体
+     * @return true 是IN方向
+     * @return false 是OUT方向
+     */
     bool isInEndpoint(const libusb_endpoint_descriptor& endpoint)
     {
         return (endpoint.bEndpointAddress & LIBUSB_ENDPOINT_DIR_MASK) == LIBUSB_ENDPOINT_IN;
     }
 
-    // 检查当前确认的端点信息符合协议列表中的的某一个
-    bool isScanFinish(const DeviceConfiguration& info)
+    bool isEffectiveU3VInterface(const DeviceConfiguration& info)
     {
-        for(const auto& it : g_agreements)
-        {
-            if(it.isSuccess != nullptr
-                && it.isSuccess(info))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return info.crtINEndPoint.endPoint != 0 &&
+                info.crtOUTEndPoint.endPoint != 0 &&
+                info.streamEndPoint.endPoint != 0;
     }
     
-    // 扫描当前接口的备用配置中的端点
-    // 接口(控制、流、事件)有不同的接口编号
+    // ---- USB3Vision 协议端点搜索条件 ---- 
+    // crtIn: 属于0x00接口, Bulk IN
+    // crtOut:属于0x00接口, Bulk OUT
+    // stream: 属于0x02接口, Bulk IN
+    // event: 可选,属于0x01接口, Bulk IN
+
+    /**
+     * @brief 扫描当前接口的备用配置中的端点
+     * 
+     * @param ctx 
+     * @param desc 
+     * @param info 
+     */
     void scanEndpoints(libusb_context* ctx, const libusb_interface_descriptor& desc, DeviceConfiguration& info)
     {   
         for (int k = 0; k < desc.bNumEndpoints; ++k)
         {
             const libusb_endpoint_descriptor& endpoint = desc.endpoint[k];
+            if((endpoint.bEndpointAddress & LIBUSB_TRANSFER_TYPE_MASK) != LIBUSB_TRANSFER_TYPE_BULK)
+            {// 不是Bulk类型的端点
+                continue;
+            }
 
             EndpointInfo* endPointPtr = nullptr;
-
-            for(const auto& it : g_agreements)
+            switch (desc.bInterfaceProtocol)
             {
-                if(it.crtIN != nullptr 
-                    && it.crtIN(desc.bInterfaceClass, desc.bInterfaceSubClass, isInEndpoint(endpoint), endpoint.bEndpointAddress))
+            case 0x00:
+            {// 控制接口
+                if(isInEndpoint(endpoint))
                 {
                     endPointPtr = &info.crtINEndPoint;
                 }
-
-                if(it.crtOut != nullptr
-                    && it.crtOut(desc.bInterfaceClass, desc.bInterfaceSubClass, isInEndpoint(endpoint), endpoint.bEndpointAddress))
+                else 
                 {
                     endPointPtr = &info.crtOUTEndPoint;
                 }
-
-                if(it.crtOut != nullptr
-                    && it.crtOut(desc.bInterfaceClass, desc.bInterfaceSubClass, isInEndpoint(endpoint), endpoint.bEndpointAddress))
-                {
-                    endPointPtr = &info.streamEndPoint;
-                }
-
-                if(it.crtOut != nullptr
-                    && it.crtOut(desc.bInterfaceClass, desc.bInterfaceSubClass, isInEndpoint(endpoint), endpoint.bEndpointAddress))
-                {
-                    endPointPtr = &info.eventEndPoint;
-                }
-
-                if(endPointPtr != nullptr)
-                {
-                    break;
-                }
+            }break;
+            case 0x01:
+            {// 事件接口
+                endPointPtr = &info.eventEndPoint;
+            }break;
+            case 0x02:
+            {// 流接口
+                endPointPtr = &info.streamEndPoint; 
+            }break;
+            default:break;
             }
 
             if(endPointPtr != nullptr)
@@ -233,8 +134,7 @@ namespace Protocol
 
                 libusb_ss_endpoint_companion_descriptor* companion = nullptr;
                 if (libusb_get_ss_endpoint_companion_descriptor(ctx, &endpoint, &companion) ==
-                        LIBUSB_SUCCESS &&
-                    companion != nullptr)
+                        LIBUSB_SUCCESS && companion != nullptr)
                 {// USB3 的突发长度在伴随描述符里(只用于诊断)
                     endPointPtr->maxburst = companion->bMaxBurst;
                     endPointPtr->wBytesPerInterval = companion->wBytesPerInterval;
@@ -249,44 +149,47 @@ namespace Protocol
     {
         info = DeviceConfiguration{};
 
-        // 获取当前激活的配置
-        libusb_config_descriptor* config = nullptr;
-        if (libusb_get_active_config_descriptor(device, &config) != LIBUSB_SUCCESS ||
-            config == nullptr)
+        // 遍历所有配置
+        libusb_device_descriptor desc;
+        if(libusb_get_device_descriptor(device, &desc) != LIBUSB_SUCCESS)
         {
             return false;
         }
-
-        // 遍历当前配置的接口
-        for (int i = 0; i < config->bNumInterfaces && isScanFinish(info); ++i)
+        
+        for(uint8_t i = 0; i < desc.bNumConfigurations; ++i)
         {
-            // 遍历接口的备用设置
-            for (int j = 0; j < config->interface[i].num_altsetting && isScanFinish(info); ++j)
+            libusb_config_descriptor* config = nullptr;
+            if(libusb_get_config_descriptor(device, i, &config) != LIBUSB_SUCCESS)
             {
-                // 获取当前备用配置下的接口描述内容
-                const libusb_interface_descriptor& desc = config->interface[i].altsetting[j];
-                if (desc.bNumEndpoints == 0)
-                {// 此备用配置中不存在可用端点
-                    continue;
-                }
-
-                scanEndpoints(ctx, desc, info);
+                continue;
             }
+
+            // 遍历配置的接口
+            for (uint8_t j = 0; j < config->bNumInterfaces; ++j)
+            {
+                // 遍历接口的备用设置
+                for (uint8_t k = 0; k < config->interface[i].num_altsetting; ++k)
+                {
+                    // 获取当前备用配置下的接口描述内容
+                    const libusb_interface_descriptor& desc = config->interface[i].altsetting[j];
+                    if (desc.bNumEndpoints == 0
+                        || desc.bInterfaceClass != 0xEF
+                        || desc.bInterfaceSubClass != 0x05)
+                    {// 此备用配置中不存在可用端点 或者当前接口配置不是u3v功能
+                        continue;
+                    }
+
+                    scanEndpoints(ctx, desc, info);
+                }
+            }
+
+            info.configuration = config->bConfigurationValue;
+            libusb_free_config_descriptor(config);
+
+            return isEffectiveU3VInterface(info);
+
         }
-
-        info.configuration = config->bConfigurationValue;
-        libusb_free_config_descriptor(config);
-
-        bool res = isScanFinish(info);
-        if(res)
-        {
-            info.crtINEndPoint.isValid = res;
-            info.crtOUTEndPoint.isValid = res;
-            info.streamEndPoint.isValid = res;
-            info.eventEndPoint.isValid = info.eventEndPoint.endPoint != 0 && res;
-        }
-
-        return res;
+        return false;
     }
 
     void readStringDescriptor(libusb_device_handle* handle, uint8_t index,
@@ -1252,37 +1155,10 @@ namespace Protocol
         out.resize(length);
         int transferred = 0;
 
-        uint8_t endpointType = point & LIBUSB_TRANSFER_TYPE_MASK;
-        int ret = 0;
-        if(endpointType == LIBUSB_TRANSFER_TYPE_BULK)
-        {// 批量端点
-            ret = libusb_bulk_transfer(handle, point, out.data(),
-                                    static_cast<int>(length), &transferred,
-                                    static_cast<unsigned int>(timeoutMs));
-        }
-        else if(endpointType == LIBUSB_TRANSFER_TYPE_INTERRUPT)
-        {// 中断端点
-            ret = libusb_interrupt_transfer (handle, point, out.data(),
-                                    static_cast<int>(length), &transferred,
-                                    static_cast<unsigned int>(timeoutMs));
-        }
-        else if(endpointType == LIBUSB_TRANSFER_TYPE_CONTROL)
-        {// 控制端点(设备级0端点)
-            transferred = libusb_control_transfer(handle, LIBUSB_ENDPOINT_IN | LIBUSB_REQUEST_TYPE_CLASS | LIBUSB_RECIPIENT_INTERFACE,
-                                0x01,
-                                controlSelector << 8,
-                                (entityId << 8) | endpoint.interfaceNumber,
-                                const_cast<unsigned char*>(out.data()),
-                                static_cast<int>(length),
-                                static_cast<unsigned int>(timeoutMs));
-            ret = transferred < 0 ? transferred : LIBUSB_SUCCESS;
-        }
-        else
-        {// 其他类型的端点 错误参数
-            return MV_E_PARAMETER;
-        }
+        int ret = libusb_bulk_transfer(handle, point, out.data(),
+                        static_cast<int>(length), &transferred,
+                        static_cast<unsigned int>(timeoutMs));
 
-        
         if (ret != LIBUSB_SUCCESS)
         {
             out.clear();
@@ -1321,14 +1197,10 @@ namespace Protocol
             return static_cast<int>(MV_E_RESOURCE);
         }
 
-        uint8_t endpointType = point & LIBUSB_TRANSFER_TYPE_MASK;
-
         request->owner = d;
         request->callback = std::move(callback);
         request->buffer = data;                 // 拷贝，调用方不必保活
-        request->transfer = endpointType == LIBUSB_TRANSFER_TYPE_ISOCHRONOUS ?
-                libusb_alloc_transfer(data.size() + endpoint.wBytesPerInterval - 1 / endpoint.wBytesPerInterval) :
-                libusb_alloc_transfer(0);
+        request->transfer = libusb_alloc_transfer(0);
 
         if (request->transfer == nullptr)
         {
@@ -1355,10 +1227,7 @@ namespace Protocol
             d->pendingWrites.insert(request);
         }
 
-        
-        if(endpointType == LIBUSB_TRANSFER_TYPE_BULK)
-        {// 批量端点
-            libusb_fill_bulk_transfer(request->transfer,
+        libusb_fill_bulk_transfer(request->transfer,
                                 handle,
                                 point,
                                 request->buffer.data(),
@@ -1366,52 +1235,6 @@ namespace Protocol
                                 &libusbDrivImpl::onWriteComplete,
                                 request,
                                 static_cast<unsigned int>(timeoutMs));
-        }
-        else if(endpointType == LIBUSB_TRANSFER_TYPE_INTERRUPT)
-        {// 中断端点
-            libusb_fill_interrupt_transfer(request->transfer,
-                                handle,
-                                point,
-                                request->buffer.data(),
-                                static_cast<int>(request->buffer.size()),
-                                &libusbDrivImpl::onWriteComplete,
-                                request,
-                                static_cast<unsigned int>(timeoutMs));
-        }
-        else if(endpointType == LIBUSB_TRANSFER_TYPE_CONTROL)
-        {// 控制端点
-            request->buffer.resize(data.size() + 8, 0x00);
-            libusb_fill_control_setup(request->buffer.data(), 
-                                LIBUSB_ENDPOINT_OUT, 
-                                LIBUSB_REQUEST_TYPE_CLASS, 
-                                controlSelector << 8,
-                                (entityId << 8) | endpoint.interfaceNumber,
-                                data.size());
-
-            libusb_fill_control_transfer(request->transfer,
-                                handle,
-                                request->buffer.data(),
-                                &libusbDrivImpl::onWriteComplete,
-                                request,
-                                static_cast<unsigned int>(timeoutMs));
-        }
-        else if(endpointType == LIBUSB_TRANSFER_TYPE_ISOCHRONOUS)
-        {// 同步端点
-            libusb_fill_iso_transfer(request->transfer,
-                            handle,
-                            point,
-                            request->buffer.data(),
-                            static_cast<int>(request->buffer.size()),
-                            data.size() + endpoint.wBytesPerInterval - 1 / endpoint.wBytesPerInterval,
-                            &libusbDrivImpl::onWriteComplete,
-                            request,
-                            static_cast<unsigned int>(timeoutMs));
-        }
-        else 
-        {
-            delete request;
-            return static_cast<int>(MV_E_PARAMETER);
-        }
 
         if (data.size() % endpoint.maxPacketSize == 0)
         {
@@ -1436,7 +1259,7 @@ namespace Protocol
     int libusbDriv::writeSync(const EndpointInfo& endpoint, const std::vector<uint8_t>& data, int& writeLen,
                             uint32_t timeoutMs, uint8_t entityId, uint8_t controlSelector)
     {
-        if (d == nullptr || d->ctx || !endpoint.isValid)
+        if (d == nullptr || d->ctx)
         {
             return static_cast<int>(MV_E_HANDLE);
         }
@@ -1448,11 +1271,7 @@ namespace Protocol
 
         uint8_t point = endpoint.endPoint;
 
-        if ((point != 0 && point & LIBUSB_ENDPOINT_DIR_MASK) != LIBUSB_ENDPOINT_OUT)
-        {
-            return static_cast<int>(MV_E_PARAMETER);
-        }
-        if (data.empty())
+        if ((point != 0 && (point & LIBUSB_ENDPOINT_DIR_MASK) != LIBUSB_ENDPOINT_OUT) || data.empty())
         {
             return static_cast<int>(MV_E_PARAMETER);
         }
@@ -1469,38 +1288,10 @@ namespace Protocol
 
         writeLen  = 0;
         // libusb 的 OUT 参数没有 const，这里不会修改数据
-        uint8_t endpointType = point & LIBUSB_TRANSFER_TYPE_MASK;
-        int ret = 0;
-
-        if(endpointType == LIBUSB_TRANSFER_TYPE_BULK)
-        {// 批量端点
-            ret = libusb_bulk_transfer(handle, point,
-                                const_cast<unsigned char*>(data.data()),
-                                static_cast<int>(data.size()), &writeLen,
-                                static_cast<unsigned int>(timeoutMs));
-        }
-        else if(endpointType == LIBUSB_TRANSFER_TYPE_INTERRUPT)
-        {// 中断端点
-            ret = libusb_interrupt_transfer(handle, point,
-                                const_cast<unsigned char*>(data.data()),
-                                static_cast<int>(data.size()), &writeLen,
-                                static_cast<unsigned int>(timeoutMs));
-        }
-        else if(endpointType == LIBUSB_TRANSFER_TYPE_CONTROL)
-        {// 控制类型端点(设备级0端点)
-            writeLen = libusb_control_transfer(handle, LIBUSB_ENDPOINT_OUT | LIBUSB_REQUEST_TYPE_CLASS | LIBUSB_RECIPIENT_INTERFACE,
-                                0x01,
-                                controlSelector << 8,
-                                (entityId << 8) | endpoint.interfaceNumber,
-                                const_cast<unsigned char*>(data.data()),
-                                static_cast<int>(data.size()),
-                                static_cast<unsigned int>(timeoutMs));
-            ret = writeLen >= 0 ? MV_OK : MV_E_USB_WRITE;
-        }
-        else
-        {// 其他类型的端点 错误参数
-            return MV_E_PARAMETER;
-        }
+        int ret = libusb_bulk_transfer(handle, point,
+                            const_cast<unsigned char*>(data.data()),
+                            static_cast<int>(data.size()), &writeLen,
+                            static_cast<unsigned int>(timeoutMs));
         
         if (ret != LIBUSB_SUCCESS)
         {
@@ -1657,28 +1448,24 @@ namespace Protocol
         return {};
     }
 
-    void libusbDriv::setSupportAgreement(const std::vector<EndPointAgreement>& agreements)
-    {//直接修改静态变量
-        g_agreements = agreements;
-    }
-
-    std::vector<EndPointAgreement> searchDeviceAgreement()
-    {
-        return g_agreements;
-    }
-
     #ifdef _DEBUG
-    Protocol::StreamStats libusbDriv::streamStats() const
+    Protocol::StreamStats libusbDriv::streamStats(const EndpointInfo& endpoint) const
     {
-        Protocol::StreamStats snapshot;
         if (!d)
         {
-            return snapshot;
+            return {};
+        }
+        auto it = d->endPointStream.find(endpoint.endPoint);
+        if(it == d->endPointStream.end())
+        {
+            return {};
         }
 
+        Protocol::StreamStats snapshot;
+
         std::lock_guard<std::mutex> lock(d->mutex);
-        /*snapshot = d->stats;
-        snapshot.inFlight = static_cast<uint32_t>(d->streamInFlight);*/
+        snapshot = it->second->stats;
+        snapshot.inFlight = static_cast<uint32_t>(it->second->streamInFlight);
         return snapshot;
     }
     #endif
