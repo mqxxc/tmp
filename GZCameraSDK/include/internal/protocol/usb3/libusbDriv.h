@@ -1,6 +1,6 @@
 #pragma once
 #include "include/CameraParams.h"
-#include "USBInfoDef.h"
+#include "include/internal/protocol/usb3/USBInfoDef.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -152,7 +152,7 @@ namespace Protocol
         int startStream(const EndpointInfo& endpoint, TransferCallback callback);
 
         /**
-         * @brief 给定端点信息停止指定端点流式读取
+         * @brief 给定端点信息停止指定端点流式读取(现仅支持批量端点)
          * 
          * @param endpoint 给定端点信息以指定端点停止流式读取
          * @return int 0:关闭成功 返回 MV_E_BUSY 表示等待回收超时 其他错误码

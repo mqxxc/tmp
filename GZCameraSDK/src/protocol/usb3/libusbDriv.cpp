@@ -16,6 +16,7 @@
 #include <unordered_set>
 #include <utility>
 #include <vector>
+#include <map>
 
 namespace Protocol
 {
@@ -57,8 +58,8 @@ namespace Protocol
         }
     }
 
-    // crtIn: 属于0x00接口, Bulk IN
     // ---- USB3Vision 协议端点搜搜条件 ---- 
+    // crtIn: 属于0x00接口, Bulk IN
     // crtOut:属于0x00接口, Bulk OUT
     // stream: 属于0x02接口, Bulk IN
     // event: 可选,属于0x01接口, Bulk IN
@@ -357,9 +358,11 @@ namespace Protocol
         };
 
         // libusb_transfer::user_data，回调里据此找回 owner 和槽位 
+        // 提交的URB槽回调中的libusb_transfer.user_data会拥有该类型的指针
         struct SlotContext
         {
             libusbDrivImpl*  owner = nullptr;
+            uint8_t endpoint = 0;
             size_t index = 0;
         };
 
@@ -370,6 +373,17 @@ namespace Protocol
             libusb_transfer*             transfer = nullptr;
             std::vector<uint8_t>         buffer;
             libusbDriv::TransferCallback callback;
+        };
+
+        // 一个端点流式读的信息
+        struct StreamReadInfo
+        {
+            std::vector<StreamSlot>                   slots;
+            std::vector<std::unique_ptr<SlotContext>> slotContexts;
+            libusbDriv::TransferCallback              streamCallback;
+            bool                                      streaming = false;
+            size_t                                    streamInFlight = 0;  // 提交中 + 回调执行中
+            Protocol::StreamStats                     stats;
         };
 
         // ---- 当前设备 ---- 
@@ -384,13 +398,13 @@ namespace Protocol
         mutable std::mutex      mutex;
         std::condition_variable idleCv;
 
-        // ---- 流式读 ---- 
-        std::vector<StreamSlot>                   slots;
-        std::vector<std::unique_ptr<SlotContext>> slotContexts;
-        libusbDriv::TransferCallback              streamCallback;
-        bool                                      streaming = false;
-        size_t                                    streamInFlight = 0;  // 提交中 + 回调执行中
-        Protocol::StreamStats                     stats;
+        // ----  ---- 
+        /**
+         * @brief 流式读
+         * key:端点号
+         * value:端点开启流的信息
+         */
+        std::map<uint8_t, std::shared_ptr<StreamReadInfo>> endPointStream;
 
         // ---- 异步写 ---- 
         std::unordered_set<WriteRequest*> pendingWrites;
@@ -401,10 +415,13 @@ namespace Protocol
         void eventLoop();
         bool isEventThread() const;
 
-        void cancelStreamLocked();
-        void freeStreamLocked();
-        int  buildStreamLocked(TransferCallback callback);
-        int  shutdownStream();
+        std::shared_ptr<StreamReadInfo> getEndpointStream(uint8_t endpoint);
+
+        void cancelStreamLocked(uint8_t endpoint);  // 取消
+        void freeStreamLocked(uint8_t endpoint);    // 释放
+        int  buildStreamLocked(uint8_t endpoint     
+            , TransferCallback callback);                       // 绑定  
+        int  shutdownStream(uint8_t endpoint);      // 关闭流
 
         static void LIBUSB_CALL onStreamTransfer(libusb_transfer* transfer);
         static void LIBUSB_CALL onWriteComplete(libusb_transfer* transfer);
@@ -475,52 +492,79 @@ namespace Protocol
         return eventThreadId == std::this_thread::get_id();
     }
 
-    void libusbDriv::libusbDrivImpl::cancelStreamLocked()
+    std::shared_ptr<libusbDriv::libusbDrivImpl::StreamReadInfo> 
+        libusbDriv::libusbDrivImpl::getEndpointStream(uint8_t point)
     {
-        for (auto& slot : slots)
+        for(auto& endpoint : endPointStream)
         {
-            if (slot.inFlight)
+            if(endpoint.first == point)
             {
-                // 异步取消：这里只是标记，完成回调仍在事件线程里派发
-                libusb_cancel_transfer(slot.transfer);
+                return endpoint.second;
+            }
+        }
+        return nullptr;
+    }
+
+    void libusbDriv::libusbDrivImpl::cancelStreamLocked(uint8_t endpoint)
+    {
+        auto stream = getEndpointStream(endpoint);
+        if(stream != nullptr)
+        {
+            for (auto& slot : stream->slots)
+            {
+                if (slot.inFlight)
+                {
+                    // 异步取消：这里只是标记，完成回调仍在事件线程里派发
+                    libusb_cancel_transfer(slot.transfer);
+                }
             }
         }
     }
 
-    void libusbDriv::libusbDrivImpl::freeStreamLocked()
+    void libusbDriv::libusbDrivImpl::freeStreamLocked(uint8_t point)
     {
-        for (auto& slot : slots)
+        for(auto it = endPointStream.begin(); it != endPointStream.end(); ++it)
         {
-            if (slot.transfer != nullptr)
+            if(it->first == point)
             {
-                libusb_free_transfer(slot.transfer);
-                slot.transfer = nullptr;
+                for (auto& slot : it->second->slots)
+                {
+                    if (slot.transfer != nullptr)
+                    {
+                        libusb_free_transfer(slot.transfer);
+                        slot.transfer = nullptr;
+                    }
+                }
+
+                endPointStream.erase(it);
+                break;
             }
         }
-        slots.clear();
-        slotContexts.clear();       // user_data 指向它们，必须先释放 transfer
-        streamCallback = nullptr;
     }
 
-    int libusbDriv::libusbDrivImpl::buildStreamLocked(TransferCallback callback)
+    int libusbDriv::libusbDrivImpl::buildStreamLocked(uint8_t point, TransferCallback callback)
     {
-        slots.clear();
-        slotContexts.clear();
-        stats = Protocol::StreamStats{};
-        streamCallback = std::move(callback);
+        auto it = endPointStream.find(point);
+        if(it != endPointStream.end())
+        {
+            endPointStream.erase(it);
+        }
+        endPointStream[point] = std::make_shared<StreamReadInfo>();
+        auto& stream = endPointStream[point];
+        stream->streamCallback = std::move(callback);
 
         try
         {
-            slots.resize(deviceConfig.urbConfig.transferCount);
-            slotContexts.reserve(deviceConfig.urbConfig.transferCount);
+            stream->slots.resize(deviceConfig.urbConfig.transferCount);
+            stream->slotContexts.reserve(deviceConfig.urbConfig.transferCount);
 
             for (size_t i = 0; i < deviceConfig.urbConfig.transferCount; ++i)
             {
-                StreamSlot& slot = slots[i];
+                StreamSlot& slot = stream->slots[i];
                 slot.transfer = libusb_alloc_transfer(0);
                 if (slot.transfer == nullptr)
                 {
-                    freeStreamLocked();
+                    freeStreamLocked(point);
                     return static_cast<int>(MV_E_RESOURCE);
                 }
 
@@ -538,12 +582,12 @@ namespace Protocol
                                         &libusbDrivImpl::onStreamTransfer,
                                         context.get(),
                                         static_cast<unsigned int>(deviceConfig.urbConfig.timeoutMs));
-                slotContexts.push_back(std::move(context));
+                stream->slotContexts.push_back(std::move(context));
             }
         }
         catch (const std::bad_alloc&)
         {
-            freeStreamLocked();
+            freeStreamLocked(point);
             return static_cast<int>(MV_E_RESOURCE);
         }
 
@@ -552,7 +596,7 @@ namespace Protocol
 
 // 停止流并回收：取消 -> 等回调全部返回 -> 释放 URB
 // 只能在非事件线程调用(事件线程上等待会自锁)
-    int libusbDriv::libusbDrivImpl::shutdownStream()
+    int libusbDriv::libusbDrivImpl::shutdownStream(uint8_t endpoint)
     {
         if (isEventThread())
         {
@@ -560,18 +604,20 @@ namespace Protocol
         }
 
         std::unique_lock<std::mutex> lock(mutex);
-        if (!streaming && slots.empty())
+
+        auto stream = getEndpointStream(endpoint);
+        if (stream == nullptr || (!stream->streaming && stream->slots.empty()))
         {
             return static_cast<int>(MV_OK);
         }
 
-        streaming = false;
-        cancelStreamLocked();
+        stream->streaming = false;
+        cancelStreamLocked(endpoint);
 
         const bool drained = idleCv.wait_for(
             lock,
             std::chrono::milliseconds(deviceConfig.urbConfig.kDrainTimeoutMs),
-            [this]() { return streamInFlight == 0; });
+            [stream]() { return stream->streamInFlight == 0; });
 
         if (!drained)
         {
@@ -581,7 +627,7 @@ namespace Protocol
             return static_cast<int>(MV_E_BUSY);
         }
 
-        freeStreamLocked();
+        freeStreamLocked(endpoint);
         return static_cast<int>(MV_OK);
     }
 
@@ -606,32 +652,39 @@ namespace Protocol
         uint8_t* dataPointer = nullptr;
         size_t   dataLength = 0;
 
+        auto stream = impl->getEndpointStream(context->endpoint);
+
+        if(stream == nullptr)
+        {
+            return;
+        }
+
         // 1) 更新状态并决定是否交付数据。
         //    注意：这里不减少 streamInFlight —— 整个回调(含用户回调)算一次"在飞"，
         //    stopStream() 必须等它彻底返回后才能释放缓冲区。
         {
             std::lock_guard<std::mutex> lock(impl->mutex);
-            if (index >= impl->slots.size())
+            if (index >= stream->slots.size())
             {
                 return;     // 理论上不会发生
             }
 
-            StreamSlot& slot = impl->slots[index];
+            StreamSlot& slot = stream->slots[index];
             slot.inFlight = false;
-            ++impl->stats.transfersDone;
+            ++stream->stats.transfersDone;
 
             switch (status)
             {
             case LIBUSB_TRANSFER_COMPLETED:
                 if (actualLength > 0)
                 {
-                    impl->stats.bytesReceived += static_cast<uint64_t>(actualLength);
+                    stream->stats.bytesReceived += static_cast<uint64_t>(actualLength);
                     if (static_cast<size_t>(actualLength) < slot.buffer.size())
                     {
                         // 短包：设备侧没有填满缓冲区(帧边界 / FIFO 欠载)
-                        ++impl->stats.shortPackets;
+                        ++stream->stats.shortPackets;
                     }
-                    if (impl->streaming)
+                    if (stream->streaming)
                     {
                         deliverData = true;
                         dataPointer = slot.buffer.data();
@@ -642,21 +695,21 @@ namespace Protocol
 
             case LIBUSB_TRANSFER_TIMED_OUT:
                 // 用 timeout 做探活，超时后重新提交，属于正常现象
-                ++impl->stats.timeouts;
+                ++stream->stats.timeouts;
                 break;
 
             case LIBUSB_TRANSFER_CANCELLED:
                 break;
 
             default:
-                ++impl->stats.errors;
-                if (impl->streaming)
+                ++stream->stats.errors;
+                if (stream->streaming)
                 {
                     // 拔出/STALL/溢出：停止重新提交，取消其余 URB，并向上报一次错
-                    impl->streaming = false;
+                    stream->streaming = false;
                     deliverError = true;
                     errorCode = transferStatusToMv(status);
-                    for (auto& other : impl->slots)
+                    for (auto& other : stream->slots)
                     {
                         if (other.inFlight && other.transfer != transfer)
                         {
@@ -669,22 +722,22 @@ namespace Protocol
         }
 
         // 2) 交付(不持锁)。用户回调里抛出的异常不能穿过 C 回调，否则 std::terminate。
-        if (deliverData && impl->streamCallback)
+        if (deliverData && stream->streamCallback)
         {
             try
             {
-                impl->streamCallback(static_cast<int>(MV_OK), dataPointer, dataLength);
+                stream->streamCallback(static_cast<int>(MV_OK), dataPointer, dataLength);
             }
             catch (...)
             {
                 //logError("user stream callback threw an exception");
             }
         }
-        else if (deliverError && impl->streamCallback)
+        else if (deliverError && stream->streamCallback)
         {
             try
             {
-                impl->streamCallback(errorCode, nullptr, 0);
+                stream->streamCallback(errorCode, nullptr, 0);
             }
             catch (...)
             {
@@ -697,12 +750,12 @@ namespace Protocol
         //    不会出现"数据还没处理完缓冲区就又被设备写满"的情况。
         {
             std::lock_guard<std::mutex> lock(impl->mutex);
-            if (index >= impl->slots.size() || impl->slots[index].transfer != transfer)
+            if (index >= stream->slots.size() || stream->slots[index].transfer != transfer)
             {
                 return;     // 已被 stopStream 回收
             }
 
-            const bool resubmit = impl->streaming &&
+            const bool resubmit = stream->streaming &&
                                 (status == LIBUSB_TRANSFER_COMPLETED ||
                                 status == LIBUSB_TRANSFER_TIMED_OUT);
 
@@ -711,23 +764,23 @@ namespace Protocol
                 const int ret = libusb_submit_transfer(transfer);
                 if (ret == LIBUSB_SUCCESS)
                 {
-                    impl->slots[index].inFlight = true;
-                    ++impl->stats.resubmitted;
+                    stream->slots[index].inFlight = true;
+                    ++stream->stats.resubmitted;
                 }
                 else
                 {
                     // 提交失败(设备已拔出/带宽不足)，终止整条流
-                    ++impl->stats.errors;
-                    impl->streaming = false;
+                    ++stream->stats.errors;
+                    stream->streaming = false;
                     //logError("resubmit bulk transfer failed, stream stopped");
                 }
             }
 
-            if (impl->streamInFlight > 0)
+            if (stream->streamInFlight > 0)
             {
-                --impl->streamInFlight;
+                --stream->streamInFlight;
             }
-            if (impl->streamInFlight == 0)
+            if (stream->streamInFlight == 0)
             {
                 impl->idleCv.notify_all();
             }
@@ -825,7 +878,7 @@ namespace Protocol
         return d->handle != nullptr;
     }
 
-    bool libusbDriv::isStreaming() const
+    bool libusbDriv::isStreaming(const EndpointInfo& endpoint) const
     {
         if (!d)
         {
@@ -833,7 +886,12 @@ namespace Protocol
         }
 
         std::lock_guard<std::mutex> lock(d->mutex);
-        return d->streaming;
+        auto stream = d->getEndpointStream(endpoint.endPoint);
+        if(stream != nullptr)
+        {
+            return stream->streaming;
+        }
+        return false;
     }
 
     std::vector<_MV_USB3_DEVICE_INFO_> libusbDriv::searchDevice()
@@ -1035,7 +1093,8 @@ namespace Protocol
         }
 
         // 1. 停止流并回收流 URB
-        d->shutdownStream();
+        for(auto& it : d->endPointStream)
+            d->shutdownStream(it.first);
 
         // 2. 取消在飞写请求并等回调回收
         bool writesDrained = true;
@@ -1093,7 +1152,10 @@ namespace Protocol
         }
 
         // 复位会让所有在飞传输失效，必须先停流
-        const int stopResult = d->shutdownStream();
+        int stopResult = 0;
+        for(auto& it : d->endPointStream)
+            stopResult |= d->shutdownStream(it.first);
+
         if (stopResult != static_cast<int>(MV_OK))
         {
             return stopResult;
@@ -1478,10 +1540,14 @@ namespace Protocol
         }
 
         // 回收上一次残留(例如上一次是错误终止)，保证可以从错误里直接重启
-        const int drainResult = d->shutdownStream();
-        if (drainResult != static_cast<int>(MV_OK))
+        auto stream = d->getEndpointStream(endpoint.endPoint);
+        if(stream != nullptr)
         {
-            return drainResult;
+            const int drainResult = d->shutdownStream(endpoint.endPoint);
+            if (drainResult != static_cast<int>(MV_OK))
+            {
+                return drainResult;
+            }
         }
 
         std::unique_lock<std::mutex> lock(d->mutex);
@@ -1494,20 +1560,21 @@ namespace Protocol
             return static_cast<int>(MV_E_CALLORDER);
         }
 
-        const int buildResult = d->buildStreamLocked(std::move(callback));
+        const int buildResult = d->buildStreamLocked(endpoint.endPoint, std::move(callback));
         if (buildResult != static_cast<int>(MV_OK))
         {
             return buildResult;
         }
 
         // 先整体置为 streaming，再逐个提交：回调里据此判断是否重新提交
-        d->streaming = true;
-        d->streamInFlight = 0;
+        stream = d->getEndpointStream(endpoint.endPoint);
+        stream->streaming = true;
+        stream->streamInFlight = 0;
 
         int submitError = LIBUSB_SUCCESS;
-        for (size_t i = 0; i < d->slots.size(); ++i)
+        for (size_t i = 0; i < stream->slots.size(); ++i)
         {
-            libusbDrivImpl::StreamSlot& slot = d->slots[i];
+            libusbDrivImpl::StreamSlot& slot = stream->slots[i];
             const int ret = libusb_submit_transfer(slot.transfer);
             if (ret != LIBUSB_SUCCESS)
             {
@@ -1515,13 +1582,13 @@ namespace Protocol
                 break;
             }
             slot.inFlight = true;
-            ++d->streamInFlight;
+            ++stream->streamInFlight;
         }
 
         if (submitError != LIBUSB_SUCCESS)
         {
             lock.unlock();
-            d->shutdownStream();     // 取消已提交的并回收
+            d->shutdownStream(endpoint.endPoint);     // 取消已提交的并回收
             return toMvError(submitError);
         }
 
@@ -1534,7 +1601,7 @@ namespace Protocol
         {
             return static_cast<int>(MV_E_HANDLE);
         }
-        return d->shutdownStream();
+        return d->shutdownStream(endpoint.endPoint);
     }
 
     std::list<DeviceConfiguration> libusbDriv::getDeviceConfigs() const
@@ -1610,8 +1677,8 @@ namespace Protocol
         }
 
         std::lock_guard<std::mutex> lock(d->mutex);
-        snapshot = d->stats;
-        snapshot.inFlight = static_cast<uint32_t>(d->streamInFlight);
+        /*snapshot = d->stats;
+        snapshot.inFlight = static_cast<uint32_t>(d->streamInFlight);*/
         return snapshot;
     }
     #endif
