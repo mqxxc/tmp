@@ -155,7 +155,7 @@ namespace Protocol
         return ret != MV_OK ? ret : (writeLen == data.size() ? MV_OK : MV_E_USB_WRITE);
     }
 
-    int USBTransportLayer::receive(std::vector<uint8_t>& data, uint32_t timeOutMs)
+    int USBTransportLayer::receive(std::vector<uint8_t>& data, size_t& length, uint32_t timeOutMs)
     {
         if(d == nullptr || d->m_driv == nullptr)
         {
@@ -175,7 +175,7 @@ namespace Protocol
             return MV_E_CALLORDER;
         }
 
-        return d->m_driv->read(endpoint, data, timeOutMs);
+        return d->m_driv->read(endpoint, data, length, timeOutMs);
     }
 
     int USBTransportLayer::receiveCrtInfo(std::vector<uint8_t>& data, uint32_t timeOutMs)

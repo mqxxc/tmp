@@ -3,10 +3,14 @@
 
 namespace device
 {
-    const uint32_t c_Prefix = 0x55335643;
+    /**
+     * @brief 控制类型包通用帧头标识
+     * 
+     */
+    constexpr uint32_t c_Prefix = 0x55335643;
 
     /**
-     * @brief 控制命令包装类基类
+     * @brief 包装类基类 实现序列化和反序列化以及移动构造
      * 
      */
     class U3VPackBase : public gzs::dev::ProtocolPack

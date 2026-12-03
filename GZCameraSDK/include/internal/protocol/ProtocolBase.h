@@ -95,13 +95,14 @@ namespace Protocol
         virtual int sendSync(const std::vector<uint8_t>& data, uint32_t timeOutMs = 0) = 0;
 
         /**
-         * @brief 以同步的方式尝试读取图形数据,数据存放在data中
+         * @brief 以同步的方式尝试读取数据,数据存放在data中
          * 
          * @param data 存放读取的数据的缓冲区
+         * @param length 传入欲读取数据的长度 输出实际读取数据的长度
          * @param timeOutMs 超时时间 0:永不超时
          * @return int 0:成功, 其他错误码
          */
-        virtual int receive(std::vector<uint8_t>& data, uint32_t timeOutMs = 0) = 0;
+        virtual int receive(std::vector<uint8_t>& data, size_t& length, uint32_t timeOutMs = 0) = 0;
 
         /**
          * @brief 以同步的方式尝试读取控制数据,数据存放在data中

@@ -28,7 +28,7 @@ namespace Protocol
         virtual int sendSync(const std::vector<uint8_t>& data, uint32_t timeOutMs = 0) override;
 
         // ---------同步读取数据---------
-        virtual int receive(std::vector<uint8_t>& data, uint32_t timeOutMs = 0) override;
+        virtual int receive(std::vector<uint8_t>& data, size_t& length, uint32_t timeOutMs = 0) override;
 
         virtual int receiveCrtInfo(std::vector<uint8_t>& data, uint32_t timeOutMs = 0) override;
 
