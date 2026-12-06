@@ -119,7 +119,7 @@ namespace Protocol
          * @param out 读取数据存放缓冲区
          * @param length 欲读取字节长度
          * @param timeoutMs 超时时间 0:不会超时
-         * @param entityId 仅向控制点写数据时需要传入，表示要操作哪个 UVC 功能单元
+         * @param entityId 仅向控制点写数据时需要传入，表示要操作哪个UVC 功能单元
          * @param controlSelector 仅向控制点写数据时需要传入，表示要操作功能单元的哪个控制项
          * @return int 0:成功,其他:错误码
          */
