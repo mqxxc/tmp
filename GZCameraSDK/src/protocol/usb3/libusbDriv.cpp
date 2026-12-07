@@ -926,7 +926,7 @@ namespace Protocol
             {
                 continue;
             }
-            // 有设备地址就按地址匹配(列表顺序可能变)，否则按序列号
+            // 有设备地址就按地址匹配(列表顺序可能变)
             if (info.nDeviceAddress != 0 &&
                 libusb_get_device_address(device) != static_cast<int>(info.nDeviceAddress))
             {
