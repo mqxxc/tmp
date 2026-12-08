@@ -50,23 +50,13 @@ namespace gzs::dev
 
     public:
         /**
-         * @brief 以异步的方式发送数据
+         * @brief 以同步的方式发送数据
          * 
          * @param pack 待发送数据包
          * @param timeoutMs 异步发送超时时间 0:永不超时
          * @return int MV_OK:成功 其他:错误码
          */
         virtual int send(IN const ProtocolPack& pack, uint32_t timeoutMs = 3000) = 0;
-
-        /**
-         * @brief 以同步的方式尝试读取length字节的数据并覆盖到data中
-         * 
-         * @param data 数据缓冲区
-         * @param length 传入欲读取长度 传出实际读取数据的长度
-         * @param timeoutMs 超时时间 0:永不超时
-         * @return int 实际读取数据字节数 负数:错误码
-         */
-        virtual int receive(IN OUT std::vector<uint8_t>& data, IN OUT size_t& length, uint32_t timeoutMs = 3000) = 0;
 
     public:
         /**
@@ -128,11 +118,20 @@ namespace gzs::dev
         /**
          * @brief get属性
          * 
-         * @param key 属性枚举
+         * @param key 属性key
          * @param defValue 获取属性值失败时给定的默认值
          * @return std::any 对应的属性值
          */
-        virtual std::any getProperty(IN uint32_t key, IN const std::any& defValue = {}) = 0;
+        virtual std::any getPropertySimple(IN uint32_t key, IN const std::any& defValue = {}) = 0;
+
+        /**
+         * @brief Get 属性
+         * 
+         * @param key 属性key
+         * @param outValue 获取的值 如果获取失败,该值无效
+         * @return int 错误码
+         */
+        virtual int getProperty(IN uint32_t key, IN OUT std::any& outValue) = 0;
 
         /**
          * @brief 查询属性是否可用
