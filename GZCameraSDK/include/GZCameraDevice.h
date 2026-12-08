@@ -13,7 +13,7 @@ namespace gzs::dev
      * @brief 开启流后，图像数据回调函数定义
      * 
      */
-    using OutputImageCallBack = std::function<void(std::vector<char*> pData, MV_FRAME_OUT_INFO_EX* pFrameInfo, void* pUser)>;
+    using OutputImageCallBack = std::function<void(std::vector<uint8_t> pData, MV_FRAME_OUT_INFO_EX* pFrameInfo, void* pUser)>;
 
     /**
      * @brief 相机设备类
@@ -48,19 +48,41 @@ namespace gzs::dev
          */
         virtual bool isConnected() const = 0;
 
-    public:
         /**
-         * @brief 以同步的方式发送数据
+         * @brief 确定当前设备支持的打开某个权限
          * 
-         * @param pack 待发送数据包
-         * @param timeoutMs 异步发送超时时间 0:永不超时
-         * @return int MV_OK:成功 其他:错误码
+         * @param accessMode 权限ID
+         * @return int MV_OK:有权限 MV_E_SUPPORT: 无权限 其他:错误码
          */
-        virtual int send(IN const ProtocolPack& pack, uint32_t timeoutMs = 3000) = 0;
+        virtual int isDeviceAccessible(IN uint32_t accessMode) = 0;
 
     public:
+
         /**
-         * @brief 开启图像数据流 重复调用无效果且返回MV_OK
+         * @brief 设置触发模式开启或关闭
+         * 
+         * @param mode MV_CAM_TRIGGER_MODE枚举
+         * @return int MV_OK:成功 其他:错误码
+         */
+        virtual int setTriggerMode(IN int mode) = 0;
+
+        /**
+         * @brief 设置触发源(软/硬触发) 仅在触发模式开启时生效
+         * 
+         * @param value MV_CAM_TRIGGER_SOURCE枚举
+         * @return int MV_OK:成功 其他:错误码
+         */
+        virtual int setCurTriggerSource(IN uint32_t value) = 0;
+
+        /**
+         * @brief 软触发一次
+         * 
+         * @return int MV_OK:成功 其他:错误码
+         */
+        virtual int softTriggerOnce() = 0;
+    
+        /**
+         * @brief 开启图像数据流 重复调用无效果且返回MV_OK 仅在触发模式关闭时有效
          * 
          * @return int MV_OK:成功 其他:错误码
          */
@@ -74,36 +96,23 @@ namespace gzs::dev
         virtual int stopStreaming() = 0;
 
         /**
-         * @brief 确定当前设备是拥有某个权限
-         * 
-         * @param accessMode 权限ID
-         * @return int MV_OK:有权限 MV_E_SUPPORT: 无权限 其他:错误码
-         */
-        virtual int isDeviceAccessible(IN uint32_t accessMode) = 0;
-
-        /**
-         * @brief 设置触发模式开启或关闭
-         * 
-         * @param mode MV_CAM_TRIGGER_MODE枚举
-         * @return int MV_OK:成功 其他:错误码
-         */
-        virtual int setTriggerMode(IN int mode) = 0;
-
-        /**
-         * @brief 设置开启触发模式后从流中获取图像数据的回调函数
+         * @brief 设置获取图像数据的回调函数
          * 
          * @param fun 回调函数
          * @param userData 
          */
         virtual void setTriggerCallBackFun(IN OutputImageCallBack fun, IN void* userData) = 0;
+    
+    public:
 
         /**
-         * @brief 设置触发源(软/硬触发,但是下位机说仅有软触发)
+         * @brief 以同步的方式发送数据
          * 
-         * @param value MV_CAM_TRIGGER_SOURCE枚举
+         * @param pack 待发送数据包
+         * @param timeoutMs 异步发送超时时间 0:永不超时
          * @return int MV_OK:成功 其他:错误码
          */
-        virtual int setCurTriggerSource(IN uint32_t value) = 0;
+        virtual int send(IN const ProtocolPack& pack, uint32_t timeoutMs = 3000) = 0;
 
     public:
         /**

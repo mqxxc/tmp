@@ -252,12 +252,14 @@ namespace Protocol
         }
         else 
         {
+            StreamURBConfig config;
+            config.transferCount = 1;
             return d->m_driv->startStream(endpoint, [fun, userData](int status, const uint8_t* data, size_t length){
                 if(fun != nullptr)
                 {
                     fun(status, data, length, userData);
                 }
-            });
+            }, config);
         }
 
         return MV_OK;

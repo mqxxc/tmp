@@ -4,39 +4,29 @@
 #include <any>
 #include <string>
 #include <list>
-#include <set>
 
 namespace Protocol
 {
+    // 单个 URB 缓冲区大小的上下限。 
+    // 上限取 4MB：WinUSB 单次传输的默认上限就是 4MB，再大 libusb 会在驱动层 
+    // 拆成多个分段，一次 transfer 要等所有分段都完成才回调，延迟变大、 
+    // 重新提交的粒度变粗，反而不利于连续流。 
+    // 总缓冲 = transferSize * transferCount，建议 >= 带宽 * 最坏调度延迟, 
+    // 例如 400MB/s、20ms 抖动 => 8MB。默认 1MB * 8 = 8MB 
+    constexpr size_t c_kMinTransferSize = 4u * 1024;
+    constexpr size_t c_kMaxTransferSize = 4u * 1024 * 1024;
+
+    // 同时在飞的 URB 数量上限(正常 4~16 就够) 
+    constexpr size_t c_kMaxTransferCount = 16;
+
     // ================= 流URB配置 =================
     struct StreamURBConfig
     {
-        // 单个 URB 缓冲区大小的上下限。 
-        // 上限取 4MB：WinUSB 单次传输的默认上限就是 4MB，再大 libusb 会在驱动层 
-        // 拆成多个分段，一次 transfer 要等所有分段都完成才回调，延迟变大、 
-        // 重新提交的粒度变粗，反而不利于连续流。 
-        // 总缓冲 = transferSize * transferCount，建议 >= 带宽 * 最坏调度延迟, 
-        // 例如 400MB/s、20ms 抖动 => 8MB。默认 1MB * 8 = 8MB 
-        size_t kMinTransferSize = 4u * 1024;
-        size_t kMaxTransferSize = 4u * 1024 * 1024;
-
-        // 同时在飞的 URB 数量上限(正常 4~16 就够) 
-        size_t kMaxTransferCount = 16;
-
-        // 事件线程轮询周期，决定 stopStream()/close() 的最坏响应时间 
-        uint32_t kEventPollMs = 100;
-
-        // 停止时等待在飞传输全部回收的超时 
-        uint32_t kDrainTimeoutMs = 5000;
-
-        // 单个 URB 缓冲区大小(4KB ~ 4MB) 当前设置为1M
-        size_t   transferSize  = 1u << 20;  
-
-        // 同时在飞的 URB 数量(1 ~ 64) 
-        size_t   transferCount = 8;         
-
-        // 单个 URB 超时(毫秒)，0 = 无限等待(不建议) 
-        uint32_t timeoutMs     = 1000;      
+        uint32_t kEventPollMs = 100;            // 事件线程轮询周期，决定 stopStream()/close() 的最坏响应时间 
+        uint32_t kDrainTimeoutMs = 5000;        // 停止时等待在飞传输全部回收的超时
+        size_t   transferSize  = 1u << 20;      // 单个 URB 缓冲区大小(4KB ~ 4MB) 当前设置为1M
+        size_t   transferCount = 8;             // 同时在飞的 URB 数量(1 ~ 64)   
+        uint32_t timeoutMs     = 1000;          // 单个 URB 超时(毫秒)，0 = 无限等待(不建议)  
     };   
 
     // ================= 端点信息 =================
@@ -80,7 +70,7 @@ namespace Protocol
         //void operator=(const USBDeviceConfig& other);
         
         void formMap(std::map<std::string, std::any> config);
-        std::map<std::string, std::any> toMap();
+        std::map<std::string, std::any> toMap() const;
         const DeviceConfiguration& curDeviceConfig() const;
     };
 
@@ -96,5 +86,11 @@ namespace Protocol
         uint32_t inFlight      = 0;   // 当前在飞的 URB 数 
     };
 
-    std::set<int> interfaceNumFromDeviceConfig(const DeviceConfiguration& config);
+    /**
+     * @brief 依据UVC协议从设备配置中获取控制接口号
+     * 
+     * @param config 设备配置
+     * @return std::list<int> 接口号列表
+     */
+    std::list<int> interfaceNumFromDeviceConfig(const DeviceConfiguration& config);
 }

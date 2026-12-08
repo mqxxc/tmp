@@ -8,31 +8,27 @@ namespace Protocol
     {
         VID = other.VID;
         PID = other.PID;
-        nDeviceAddress = other.nDeviceAddress;
-        chSerialNumber.assign(other.chSerialNumber);
+        deviceAddress = other.deviceAddress;
 
-        endPointInfo = other.endPointInfo;
-
-        streamConfig = other.streamConfig;
+        deviceConfigList.assign(other.deviceConfigList.begin(), other.deviceConfigList.end());
+        curConfigNum = other.curConfigNum;
     }
 
     USBDeviceConfig::USBDeviceConfig(USBDeviceConfig&& other)
     {
         VID = other.VID;
         PID = other.PID;
-        nDeviceAddress = other.nDeviceAddress;
-        chSerialNumber.assign(other.chSerialNumber);
+        deviceAddress = other.deviceAddress;
 
-        endPointInfo = other.endPointInfo;
+        deviceConfigList = std::move(other.deviceConfigList);
+        curConfigNum = other.curConfigNum;
 
-        streamConfig = other.streamConfig;
 
         other.VID = 0x00;
         other.PID = 0x00;
-        other.nDeviceAddress = 0x0000;
-        other.chSerialNumber.clear();
-        other.endPointInfo = {};
-        other.streamConfig = {};
+
+        other.deviceConfigList.clear();
+        other.curConfigNum = -9;
     }
 
     /*
@@ -69,95 +65,31 @@ namespace Protocol
         }
 
         {
-            auto& value = config["nDeviceAddress"];
+            auto& value = config["deviceAddress"];
             if(value.type() == typeid(uint32_t))
             {
-                nDeviceAddress = std::any_cast<uint32_t>(value);
+                deviceAddress = std::any_cast<uint32_t>(value);
             }
         }
 
         {
-            auto& value = config["chSerialNumber"];
-            if(value.type() == typeid(std::string))
+            auto& value = config["deviceConfigList"];
+            if(value.type() == typeid(std::list<DeviceConfiguration>))
             {
-                chSerialNumber = std::any_cast<std::string>(value);
-            }
-        }
-
-        //端点信息
-        {
-            auto& value = config["crtInsendEndPoint"];
-            if(value.type() == typeid(uint8_t))
-            {
-                endPointInfo.crtIn = std::any_cast<uint8_t>(value);
-            }
-        }
-        {
-            auto& value = config["crtOutsendEndPoint"];
-            if(value.type() == typeid(uint8_t))
-            {
-                endPointInfo.crtOut = std::any_cast<uint8_t>(value);
-            }
-        }
-        {
-            auto& value = config["streamEndPoint"];
-            if(value.type() == typeid(uint8_t))
-            {
-                endPointInfo.stream = std::any_cast<uint8_t>(value);
-            }
-        }
-        {
-            auto& value = config["eventEndPoint"];
-            if(value.type() == typeid(uint8_t))
-            {
-                endPointInfo.eventIn = std::any_cast<uint8_t>(value);
-            }
-        }
-        
-        //流端点配置
-        {
-            auto& value = config["timeoutMs"];
-            if(value.type() == typeid(uint32_t))
-            {
-                streamConfig.urbConfig.timeoutMs = std::any_cast<uint32_t>(value);
-            }
-        }
-        {
-            auto& value = config["transferCount"];
-            if(value.type() == typeid(size_t))
-            {
-                streamConfig.urbConfig.transferCount = std::any_cast<size_t>(value);
-            }
-        }
-        {
-            auto& value = config["transferSize"];
-            if(value.type() == typeid(size_t))
-            {
-                streamConfig.urbConfig.transferSize = std::any_cast<size_t>(value);
+                deviceConfigList = std::any_cast<std::list<DeviceConfiguration>>(value);
             }
         }
     }
 
-    std::map<std::string, std::any> USBDeviceConfig::ToMap()
+    std::map<std::string, std::any> USBDeviceConfig::toMap() const
     {
         std::map<std::string, std::any> config;
 
         // 连接设备参数
         config.emplace("VID", VID);
         config.emplace("PID", PID);
-        config.emplace("nDeviceAddress", nDeviceAddress);
-        config.emplace("chSerialNumber", chSerialNumber);
-
-        // 可用端点
-        config.emplace("crtInsendEndPoint", endPointInfo.crtIn);
-        config.emplace("crtOutsendEndPoint", endPointInfo.crtOut);
-        config.emplace("streamEndPoint", endPointInfo.stream);
-        config.emplace("eventEndPoint", endPointInfo.eventIn);
-
-        // 流端点配置
-        config.emplace("timeoutMs", streamConfig.urbConfig.timeoutMs);
-        config.emplace("transferCount", streamConfig.urbConfig.transferCount);
-        config.emplace("transferSize", streamConfig.urbConfig.transferSize);
+        config.emplace("deviceAddress", deviceAddress);
+        config.emplace("deviceConfigList", deviceConfigList);
 
         return config;
     }
@@ -177,8 +109,28 @@ namespace Protocol
         return {};
     }
 
-    std::set<int> interfaceNumFromDeviceConfig(const DeviceConfiguration& config)
+    std::list<int> interfaceNumFromDeviceConfig(const DeviceConfiguration& config)
     {
-        
+        std::list<int> interfaceNums;
+
+        auto num = config.crtINEndPoint.interfaceNumber;
+        if(num != -1)
+        {
+            if(std::find(interfaceNums.begin(), interfaceNums.end(), num) != interfaceNums.end())
+            {
+                interfaceNums.push_back(num);
+            }
+        }
+
+        num = config.crtOUTEndPoint.interfaceNumber;
+        if(num != -1)
+        {
+            if(std::find(interfaceNums.begin(), interfaceNums.end(), num) != interfaceNums.end())
+            {
+                interfaceNums.push_back(num);
+            }
+        }
+
+        return interfaceNums;
     }
 }

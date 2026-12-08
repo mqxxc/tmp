@@ -29,6 +29,14 @@ namespace gzs::dev
         virtual void fromData(std::vector<uint8_t>&& data) = 0;
 
         /**
+         * @brief 仅拥有数据指针,做临时解析视图，外部释放data之后再调用本类行为未知
+         * 
+         * @param data 原始数据指针
+         * @param len 原始数据长度
+         */
+        virtual void fromData(const uint8_t* data, size_t len) = 0;
+
+        /**
          * @brief 将本类所有参数转化为二进制数据并返回数据
          * 
          * @return std::vector<uint8_t> 转化成的数据

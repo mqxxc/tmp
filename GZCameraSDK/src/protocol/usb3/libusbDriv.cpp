@@ -1422,6 +1422,14 @@ namespace Protocol
             return static_cast<int>(MV_E_HANDLE);
         }
 
+        if(config.transferSize < c_kMinTransferSize 
+            || config.transferSize > c_kMinTransferSize
+            || config.transferCount < 0
+            || config.transferCount > c_kMaxTransferCount)
+        {
+            return MV_E_PARAMETER;
+        }
+
         uint8_t point = endpoint.endPoint;
         if (!callback
             || point == 0 
