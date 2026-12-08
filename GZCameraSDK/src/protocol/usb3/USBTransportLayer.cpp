@@ -112,7 +112,7 @@ namespace Protocol
             return MV_E_CALLORDER;
         }
 
-        //TODO:发送数据失败后的处理
+        //TODO:发送数据失败后的处理(发送成功与否通过回调同时此处回调函数给空)
         return d->m_driv->write(d->m_config.curDeviceConfig().crtOUTEndPoint, data, timeOutMs, nullptr);
     }
 

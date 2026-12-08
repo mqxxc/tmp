@@ -73,7 +73,7 @@ namespace Protocol
         * @param info 设备信息 searchDevice() 返回的设备信息 根据结构体中的VID、PID、nDeviceAddress打开设备
         * @return int 0:成功 其他:错误码
         */
-        int open(const _MV_USB3_DEVICE_INFO_& info, const StreamURBConfig& config = {});
+        int open(const _MV_USB3_DEVICE_INFO_& info);
 
         /**
          * @brief 如果开启了流，取消还在飞的RUB，释放资源 关闭设备
@@ -149,7 +149,7 @@ namespace Protocol
          * @param callback 异步读取回调
          * @return int 0: 开起成功 其他开启失败错误码
          */
-        int startStream(const EndpointInfo& endpoint, TransferCallback callback);
+        int startStream(const EndpointInfo& endpoint, TransferCallback callback , const StreamURBConfig& config = {});
 
         /**
          * @brief 给定端点信息停止指定端点流式读取(现仅支持批量端点)

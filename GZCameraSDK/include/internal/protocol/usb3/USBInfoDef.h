@@ -5,7 +5,6 @@
 #include <string>
 #include <list>
 #include <set>
-#include <functional>
 
 namespace Protocol
 {
@@ -73,9 +72,6 @@ namespace Protocol
         // 设备配置
         std::list<DeviceConfiguration> deviceConfigList;// 此设备可用配置
         int curConfigNum = -9;                          // 当前激活的设备配置编号
-
-        // 异步读取配置
-        StreamURBConfig urbConfig;                      // 流urb设置
         
         USBDeviceConfig() = default;
         ~USBDeviceConfig() = default;

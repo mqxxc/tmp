@@ -1,4 +1,6 @@
 #pragma once
+#include "include/CameraParams.h"
+
 #include <string>
 #include <vector>
 #include <functional>
@@ -21,22 +23,7 @@ namespace USBDevice
         uint32_t pixelFormat;
     };
 
-    /**
-     * @brief 一帧数据 data仅在回调中生效
-     * 
-     */
-    struct Frame
-    {
-        const uint8_t* data;
-        size_t size;
-
-        uint32_t width;
-        uint32_t height;
-        uint64_t frameId;
-        uint64_t timestamp;
-    };
-
-    using FrameCallback = std::function<void(const Frame&)>;
+    using FrameCallback = std::function<void(const MV_FRAME_OUT&)>;
 
     class IVideoCapture
     {

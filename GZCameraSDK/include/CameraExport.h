@@ -6,7 +6,7 @@
 
 typedef void* MV_CC_HANDLE;
 #define MV_CC_HANDLE_SIZE sizeof(MV_CC_HANDLE)
-typedef void(__stdcall *OutputImageCallBack)(unsigned char * pData, MV_FRAME_OUT_INFO_EX* pFrameInfo, void* pUser);
+typedef void(__stdcall *MvImageCallbackEx)(unsigned char * pData, MV_FRAME_OUT_INFO_EX* pFrameInfo, void* pUser);
 
 #ifdef __cplusplus
 extern "C" {
@@ -40,7 +40,7 @@ MV_CAMCTRL_API int __stdcall MV_CC_OpenDevice(IN MV_CC_HANDLE* handle);
 MV_CAMCTRL_API int __stdcall MV_CC_SetTriggerMode(IN MV_CC_HANDLE handle, IN unsigned int nMode);
 
 //注册触发回调函数数据会经过回调函数中返回
-MV_CAMCTRL_API int __stdcall MV_CC_RegisterImageCallBack(IN void* handle, OutputImageCallBack cbOutput,
+MV_CAMCTRL_API int __stdcall MV_CC_RegisterImageCallBack(IN void* handle, MvImageCallbackEx cbOutput,
                                                          IN void* pUser);
 
 //设置触发源(硬触发/软触发)

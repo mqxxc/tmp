@@ -407,11 +407,13 @@ namespace USBDevice
             return;
         }
 
-        // 6. 创建输出媒体类型
+        // 6. 修改输出媒体类型
         {
             ComPtr<IMFMediaType> mediaType;
 
-            hr = MFCreateMediaType(&mediaType);
+            HRESULT hr = reader->GetCurrentMediaType(
+                MF_SOURCE_READER_FIRST_VIDEO_STREAM,
+                &mediaType);
 
             if (FAILED(hr))
             {
@@ -422,31 +424,6 @@ namespace USBDevice
             hr = mediaType->SetGUID(
                 MF_MT_MAJOR_TYPE,
                 MFMediaType_Video);
-
-            if (FAILED(hr))
-            {
-                cleanup();
-                return;
-            }
-
-            // 设备返回的是灰度图数据
-            GUID subtype = MFVideoFormat_L8;
-
-            hr = mediaType->SetGUID(
-                MF_MT_SUBTYPE,
-                subtype);
-
-            if (FAILED(hr))
-            {
-                cleanup();
-                return;
-            }
-
-            hr = MFSetAttributeSize(
-                mediaType.Get(),
-                MF_MT_FRAME_SIZE,
-                format.width,
-                format.height);
 
             if (FAILED(hr))
             {
@@ -515,7 +492,7 @@ namespace USBDevice
                     &sample);
 
                 if (FAILED(hr))
-                    break;
+                    continue;
 
                 if (!running_)
                     break;
@@ -549,17 +526,14 @@ namespace USBDevice
                     continue;
 
                 // 10. 构造 SDK Frame
-                Frame frame;
 
-                frame.data = data;
-                frame.size = currentLength;
-
-                frame.width = format.width;
-                frame.height = format.height;
-
-                frame.frameId = frameId++;
-                frame.timestamp =
-                    static_cast<uint64_t>(timestamp);
+                MV_FRAME_OUT frame;
+                frame.pBufAddr = data;
+                frame.stFrameInfo.nFrameLen = currentLength;
+                frame.stFrameInfo.nFrameLenEx = currentLength;
+                
+                frame.stFrameInfo.nHostTimeStamp = static_cast<uint64_t>(timestamp);
+                frame.stFrameInfo.nFrameNum = frameId++;
 
                 // 11. 回调上层
                 try

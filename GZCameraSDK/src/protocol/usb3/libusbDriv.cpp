@@ -312,6 +312,7 @@ namespace Protocol
             bool                                      streaming = false;
             size_t                                    streamInFlight = 0;  // 提交中 + 回调执行中
             Protocol::StreamStats                     stats;
+            StreamURBConfig urbConfig;                                     // 流端点配置
         };
 
         // ---- 当前设备 ---- 
@@ -348,7 +349,8 @@ namespace Protocol
         void cancelStreamLocked(uint8_t endpoint);  // 取消
         void freeStreamLocked(uint8_t endpoint);    // 释放
         int  buildStreamLocked(uint8_t endpoint     
-            , TransferCallback callback);                       // 绑定  
+            , TransferCallback callback
+            , const StreamURBConfig& config);       // 绑定  
         int  shutdownStream(uint8_t endpoint);      // 关闭流
 
         static void LIBUSB_CALL onStreamTransfer(libusb_transfer* transfer);
@@ -470,7 +472,7 @@ namespace Protocol
         }
     }
 
-    int libusbDriv::libusbDrivImpl::buildStreamLocked(uint8_t point, TransferCallback callback)
+    int libusbDriv::libusbDrivImpl::buildStreamLocked(uint8_t point, TransferCallback callback, const StreamURBConfig& config)
     {
         auto it = endPointStream.find(point);
         if(it != endPointStream.end())
@@ -478,15 +480,16 @@ namespace Protocol
             endPointStream.erase(it);
         }
         endPointStream[point] = std::make_shared<StreamReadInfo>();
+        endPointStream[point]->urbConfig = config;
         auto& stream = endPointStream[point];
         stream->streamCallback = std::move(callback);
 
         try
         {
-            stream->slots.resize(deviceConfig.urbConfig.transferCount);
-            stream->slotContexts.reserve(deviceConfig.urbConfig.transferCount);
+            stream->slots.resize(config.transferCount);
+            stream->slotContexts.reserve(config.transferCount);
 
-            for (size_t i = 0; i < deviceConfig.urbConfig.transferCount; ++i)
+            for (size_t i = 0; i < config.transferCount; ++i)
             {
                 StreamSlot& slot = stream->slots[i];
                 slot.transfer = libusb_alloc_transfer(0);
@@ -496,7 +499,7 @@ namespace Protocol
                     return static_cast<int>(MV_E_RESOURCE);
                 }
 
-                slot.buffer.resize(deviceConfig.urbConfig.transferSize);
+                slot.buffer.resize(config.transferSize);
 
                 auto context = std::make_unique<SlotContext>();
                 context->owner = this;
@@ -509,7 +512,7 @@ namespace Protocol
                                         static_cast<int>(slot.buffer.size()),
                                         &libusbDrivImpl::onStreamTransfer,
                                         context.get(),
-                                        static_cast<unsigned int>(deviceConfig.urbConfig.timeoutMs));
+                                        static_cast<unsigned int>(config.timeoutMs));
                 stream->slotContexts.push_back(std::move(context));
             }
         }
@@ -544,7 +547,7 @@ namespace Protocol
 
         const bool drained = idleCv.wait_for(
             lock,
-            std::chrono::milliseconds(deviceConfig.urbConfig.kDrainTimeoutMs),
+            std::chrono::milliseconds(stream->urbConfig.kDrainTimeoutMs),
             [stream]() { return stream->streamInFlight == 0; });
 
         if (!drained)
@@ -891,7 +894,7 @@ namespace Protocol
         return result;
     }
 
-    int libusbDriv::open(const _MV_USB3_DEVICE_INFO_& info, const StreamURBConfig& config)
+    int libusbDriv::open(const _MV_USB3_DEVICE_INFO_& info)
     {
         if (d->ctx == nullptr || d->handle != nullptr)
         {// 上下文未初始化或者当前设备已经打开
@@ -1005,7 +1008,6 @@ namespace Protocol
 
         d->deviceConfig.deviceConfigList.push_back(endpoints);
         d->deviceConfig.curConfigNum = endpoints.configuration;
-        d->deviceConfig.urbConfig = config;
 
         d->startEventThread();
         return static_cast<int>(MV_OK);
@@ -1024,6 +1026,7 @@ namespace Protocol
         for(auto& it : d->endPointStream)
             d->shutdownStream(it.first);
 
+            
         // 2. 取消在飞写请求并等回调回收
         bool writesDrained = true;
         {
@@ -1037,7 +1040,7 @@ namespace Protocol
                 }
                 writesDrained = d->idleCv.wait_for(
                     lock,
-                    std::chrono::milliseconds(d->deviceConfig.urbConfig.kDrainTimeoutMs),
+                    std::chrono::milliseconds(5000),
                     [this]() { return d->pendingWrites.empty(); });
             }
         }
@@ -1210,7 +1213,7 @@ namespace Protocol
             return static_cast<int>(MV_E_PARAMETER);
         }
         if (data.empty() 
-            || data.size() > d->deviceConfig.urbConfig.kMaxTransferSize
+            || data.size() > 4u * 1024 * 1024
             || data.size() > static_cast<size_t>(0x7FFFFFFF))
         {
             return static_cast<int>(MV_E_PARAMETER);
@@ -1412,7 +1415,7 @@ namespace Protocol
         return static_cast<int>(MV_OK);
     }
 
-    int libusbDriv::startStream(const EndpointInfo& endpoint, TransferCallback callback)
+    int libusbDriv::startStream(const EndpointInfo& endpoint, TransferCallback callback, const StreamURBConfig& config)
     {
         if (d == nullptr || d->ctx == nullptr)
         {
@@ -1422,12 +1425,7 @@ namespace Protocol
         uint8_t point = endpoint.endPoint;
         if (!callback
             || point == 0 
-            || (point & LIBUSB_ENDPOINT_DIR_MASK) != LIBUSB_ENDPOINT_IN
-            || d->deviceConfig.urbConfig.transferSize < d->deviceConfig.urbConfig.kMinTransferSize 
-            || d->deviceConfig.urbConfig.transferSize > d->deviceConfig.urbConfig.kMaxTransferSize
-            || d->deviceConfig.urbConfig.transferCount == 0
-            || d->deviceConfig.urbConfig.transferCount > d->deviceConfig.urbConfig.kMaxTransferCount
-            )
+            || (point & LIBUSB_ENDPOINT_DIR_MASK) != LIBUSB_ENDPOINT_IN)
         {
             return static_cast<int>(MV_E_PARAMETER);
         }
@@ -1458,7 +1456,8 @@ namespace Protocol
             return static_cast<int>(MV_E_CALLORDER);
         }
 
-        const int buildResult = d->buildStreamLocked(endpoint.endPoint, std::move(callback));
+        const int buildResult = d->buildStreamLocked(endpoint.endPoint
+                    , std::move(callback), config);
         if (buildResult != static_cast<int>(MV_OK))
         {
             return buildResult;
