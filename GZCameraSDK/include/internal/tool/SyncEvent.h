@@ -1,7 +1,8 @@
 #pragma once
 #include <mutex>
+#include <any>
 
-namespace USBDevice
+namespace Tool
 {
     class SyncEvent
     {
@@ -21,11 +22,28 @@ namespace USBDevice
          */
         int wait(int milliseconds);
 
+        /**
+         * @brief 设置自定义数据
+         * 
+         * @param data 
+         */
+        void setUserData(std::any&& data);
+
+        /**
+         * @brief 获取设置的自定义数据
+         * 
+         * @tparam T 转化类型
+         * @return T* 结果指针需要判空
+         */
+        template<typename T>
+        T* getUserData();
+
     private:
         mutable std::mutex m_mutex;             // 互斥量
         std::condition_variable m_cv;           // 条件变量
         bool m_manualReset {false};             // 手工复位标志
         bool m_signaled {false};                // 是否有信号
         int m_eventState = 0;                   // 同步结束后的状态
+        std::any m_userData;                    // 自定义额外数据
     };
 }

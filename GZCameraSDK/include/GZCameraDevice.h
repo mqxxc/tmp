@@ -3,7 +3,6 @@
 #include "CameraParams.h"
 #include "ProtocolPack.h"
 
-#include <vector>
 #include <functional>
 #include <any>
 
@@ -13,7 +12,7 @@ namespace gzs::dev
      * @brief 开启流后，图像数据回调函数定义
      * 
      */
-    using OutputImageCallBack = std::function<void(std::vector<uint8_t> pData, MV_FRAME_OUT_INFO_EX* pFrameInfo, void* pUser)>;
+    using OutputImageCallBack = std::function<void(uint8_t* pData, MV_FRAME_OUT_INFO_EX* pFrameInfo, void* pUser)>;
 
     /**
      * @brief 相机设备类

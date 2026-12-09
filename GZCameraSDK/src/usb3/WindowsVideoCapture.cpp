@@ -544,6 +544,7 @@ namespace USBDevice
                 {// 防止用户回调异常破坏采集线程
                 }
 
+                // data声明周期结束
                 buffer->Unlock();
             }
         }

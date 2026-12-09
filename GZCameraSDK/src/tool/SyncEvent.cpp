@@ -1,6 +1,6 @@
-#include "include/internal/usb3/SyncEvent.h"
+#include "include/internal/tool/SyncEvent.h"
 
-namespace USBDevice
+namespace Tool
 {
     SyncEvent::SyncEvent(bool manualReset, bool initialState)
     {
@@ -54,5 +54,16 @@ namespace USBDevice
         }
         
         return status ? m_eventState : -1;
+    }
+
+    void SyncEvent::setUserData(std::any&& data)
+    {
+        m_userData = std::move(data);
+    }
+
+    template<typename T>
+    T* SyncEvent::getUserData()
+    {
+        return std::any_cast<T>(m_userData);
     }
 }
