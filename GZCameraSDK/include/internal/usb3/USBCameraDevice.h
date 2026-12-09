@@ -2,23 +2,31 @@
 #include "include/GZCameraDevice.h"
 
 #include <map>
-#include <mutex>
+#include <memory>
 
 namespace Protocol 
 {
     class USBTransportLayer;
 }
 
-namespace USBDevice 
+namespace Device 
+{
+    class PacketAssembler;
+}
+
+namespace Tool 
 {
     class SyncEvent;
+    class FrameBuffer;
+    class EventDistrib;
+    class EventPack;
 }
 
 namespace USBDevice
 {
     class IVideoCapture;
     /**
-     * @brief 实现以U3V协议的相机设备接口
+     * @brief 实现以UVC协议的相机设备接口
      * 
      */
     class USBCameraDevice : public gzs::dev::CameraDevice
@@ -39,6 +47,8 @@ namespace USBDevice
 
         int stopStreaming() override;
 
+        int softTriggerOnce() override;
+
         int checkProperty(IN uint32_t key) override;
 
         int setProperty(IN uint32_t key, IN const std::any& value) override;
@@ -56,19 +66,20 @@ namespace USBDevice
         static int searchDevice(IN OUT MV_CC_DEVICE_INFO_LIST& infos);
 
     private:
+        // ======================== 回调函数 =======================
         void captureImage(const MV_FRAME_OUT&);
         void captureCtrInData(int state, const uint8_t* data, size_t length, void* userData);
+        void eventDistributionThread(Tool::EventPack* ev);
 
     private:
         Protocol::USBTransportLayer* m_pUSBDevice = nullptr;                    // 控制设备实例
         IVideoCapture* m_videoCap = nullptr;                                    // 取图像数据实例
-        std::map<uint16_t, std::shared_ptr<SyncEvent>> m_request;               // 请求同步事件管理
-        
-        uint32_t m_nSendNum = 0;                                                // 发送包计数
-        std::list<uint32_t> m_parameters;                                       // 当前连接设备可用功能列表
+        std::map<uint16_t, std::shared_ptr<Tool::SyncEvent>> m_request;         // 请求同步事件管理
+        Tool::FrameBuffer* m_frameBuffer = nullptr;                             // 帧缓冲池
+        Tool::EventDistrib* m_eventDistribution = nullptr;                      // 外部事件分发线程
+        Device::PacketAssembler* m_apcketAssembler = nullptr;                   // 控制命令拼包辅助函数
 
         gzs::dev::OutputImageCallBack m_outputImageCallBack = nullptr;          // 图像数据回调
         void* m_pOutputImageData = nullptr;                                     // 图像数据回调自定义数据
-        std::mutex m_pOutputImageMuxex;                                         // 图像数据互斥锁
     };
 }
