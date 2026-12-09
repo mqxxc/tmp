@@ -315,6 +315,7 @@ namespace Protocol
             StreamURBConfig urbConfig;                                     // 流端点配置
         };
 
+    public:
         // ---- 当前设备 ---- 
         libusb_context*       ctx = nullptr;        // 上下文
         libusb_device_handle* handle = nullptr;     // 设备操作句柄
@@ -327,7 +328,6 @@ namespace Protocol
         mutable std::mutex      mutex;
         std::condition_variable idleCv;
 
-        // ----  ---- 
         /**
          * @brief 流式读
          * key:端点号
@@ -339,6 +339,11 @@ namespace Protocol
         std::unordered_set<WriteRequest*> pendingWrites;
         bool                              closing = false;
 
+        // ---- 设备断开 ---- 
+        libusb_hotplug_callback_handle Hhotplug = 0;
+        DevicePullOutCallback devicePullOutFun = nullptr;
+
+    public:
         void startEventThread();
         void stopEventThread();
         void eventLoop();
@@ -355,6 +360,8 @@ namespace Protocol
 
         static void LIBUSB_CALL onStreamTransfer(libusb_transfer* transfer);
         static void LIBUSB_CALL onWriteComplete(libusb_transfer* transfer);
+        static int LIBUSB_CALL onHotplugCallback(libusb_context* ctx, libusb_device* device,
+        libusb_hotplug_event event, void* userData);
     };
 
 /////////////////////////////////// libusbDrivImpl ///////////////////////////////////
@@ -718,6 +725,30 @@ namespace Protocol
         }
     }
 
+    // usb设备插拔回调
+    int LIBUSB_CALL libusbDriv::libusbDrivImpl::onHotplugCallback(libusb_context* ctx, libusb_device* device,
+        libusb_hotplug_event event, void* userData)
+    {
+        auto* manager = static_cast<libusbDriv::libusbDrivImpl*>(userData);
+        if(manager == nullptr)
+        {
+            return -1;
+        }
+
+        switch (event ) 
+        {
+        case LIBUSB_HOTPLUG_EVENT_DEVICE_LEFT:
+        {
+            if(manager->devicePullOutFun != nullptr)
+            {
+                manager->devicePullOutFun();
+            }
+        }break;
+        default:break;
+        }
+        return 0;
+    }
+
     void LIBUSB_CALL libusbDriv::libusbDrivImpl::onWriteComplete(libusb_transfer* transfer)
     {
         auto* request = static_cast<WriteRequest*>(transfer->user_data);
@@ -1009,6 +1040,19 @@ namespace Protocol
         d->deviceConfig.deviceConfigList.push_back(endpoints);
         d->deviceConfig.curConfigNum = endpoints.configuration;
 
+        // 注册热插拔事件回调
+        libusb_hotplug_register_callback(
+            d->ctx,
+            LIBUSB_HOTPLUG_EVENT_DEVICE_LEFT,
+            LIBUSB_HOTPLUG_ENUMERATE,
+            d->deviceConfig.VID,
+            d->deviceConfig.PID,
+            LIBUSB_HOTPLUG_MATCH_ANY,
+            libusbDriv::libusbDrivImpl::onHotplugCallback,
+            d,
+            &d->Hhotplug
+        );
+
         d->startEventThread();
         return static_cast<int>(MV_OK);
     }
@@ -1052,7 +1096,11 @@ namespace Protocol
         // 3. 事件线程此时已无传输可派发，安全退出
         d->stopEventThread();
 
-        // 4. 释放接口、关闭句柄
+        // 4.注销设备热插回调
+        libusb_hotplug_deregister_callback(d->ctx,d->Hhotplug);
+        d->devicePullOutFun = nullptr;
+
+        // 5. 释放接口、关闭句柄
         {
             std::lock_guard<std::mutex> lock(d->mutex);
             if (d->handle != nullptr)
@@ -1562,7 +1610,15 @@ namespace Protocol
         return {};
     }
 
-    #ifdef _DEBUG
+    void libusbDriv::setPullOutCallback(DevicePullOutCallback fun)
+    {
+        if(d != nullptr)
+        {
+            d->devicePullOutFun = std::move(fun);
+        }
+    }
+
+#ifdef _DEBUG
     Protocol::StreamStats libusbDriv::streamStats(const EndpointInfo& endpoint) const
     {
         if (!d)
@@ -1582,5 +1638,5 @@ namespace Protocol
         snapshot.inFlight = static_cast<uint32_t>(it->second->streamInFlight);
         return snapshot;
     }
-    #endif
+#endif
 }

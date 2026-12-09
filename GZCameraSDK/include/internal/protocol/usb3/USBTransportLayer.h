@@ -43,6 +43,8 @@ namespace Protocol
         //设置配置，设置后会断开之前的连接
         virtual void setProtocolConfig(const std::map<std::string, std::any>& config) override;
 
+        virtual void setPullOutCallback(DevicePullOutCallback fun) override; 
+
     private:
         class USBTransportLayerImpl;
         USBTransportLayerImpl* d;

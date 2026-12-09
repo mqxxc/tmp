@@ -28,6 +28,12 @@ namespace Protocol
     using ReceiveBackCall = std::function<void(int state, const uint8_t* data, size_t length, void* userData)>;
 
     /**
+     * @brief 通信断开回调函数
+     * 
+     */
+    using DevicePullOutCallback = std::function<void()>;
+
+    /**
      * @brief 通讯协议基类负责通讯层封装
      * 
      */
@@ -151,6 +157,13 @@ namespace Protocol
          * @param config 
          */
         virtual void setProtocolConfig(const std::map<std::string, std::any>& config) = 0;
+
+        /**
+         * @brief 设备设备断开回调函数
+         * 
+         * @param fun 
+         */
+        virtual void setPullOutCallback(DevicePullOutCallback fun) = 0; 
 
     protected:
         bool m_connected = false;

@@ -1,6 +1,7 @@
 #pragma once
 #include "include/CameraParams.h"
 #include "include/internal/protocol/usb3/USBInfoDef.h"
+#include "include/internal/protocol/ProtocolBase.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -188,6 +189,8 @@ namespace Protocol
          * @return const DeviceConfiguration 当前激活的配置信息
          */
         const DeviceConfiguration curActivateConfig() const;
+
+        void setPullOutCallback(DevicePullOutCallback fun);
 
     #ifdef _DEBUG
         // 运行统计(调试/监控用)

@@ -70,6 +70,7 @@ namespace USBDevice
         void captureImage(const MV_FRAME_OUT&);
         void captureCtrInData(int state, const uint8_t* data, size_t length, void* userData);
         void eventDistributionThread(Tool::EventPack* ev);
+        void deviceStateChanged();                                              // 设备拔出事件回调
 
     private:
         Protocol::USBTransportLayer* m_pUSBDevice = nullptr;                    // 控制设备实例

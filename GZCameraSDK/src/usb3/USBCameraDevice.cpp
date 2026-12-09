@@ -125,7 +125,7 @@ namespace USBDevice
             return MV_E_PARAMETER;
         }
 
-        // 打开设备控制流
+        // 打开设备控制接口
         if(m_pUSBDevice == nullptr)
         {
             m_pUSBDevice = new Protocol::USBTransportLayer;
@@ -143,6 +143,9 @@ namespace USBDevice
             {
                 return ret;
             }
+
+            // 注册设备热插拔事件回调
+            m_pUSBDevice->setPullOutCallback(std::bind(&USBCameraDevice::deviceStateChanged, this));
         }
 
         // 打开设备视频流
@@ -237,12 +240,13 @@ namespace USBDevice
         int res = send(pack);
         if(res != MV_OK)
         {
-            return res;
             m_request.erase(seq);
+            return res;
         }
 
         // 接收回应ACK
         int state = m_request[seq]->wait(c_requestOutTime);
+        m_request.erase(seq);
         return syncStateToMVError(state);
     }
 
@@ -268,11 +272,13 @@ namespace USBDevice
         int res = send(pack);
         if(res != MV_OK)
         {
+            m_request.erase(seq);
             return res;
         }
 
         // 接收回应ACK
         int state = m_request[seq]->wait(c_requestOutTime);
+        m_request.erase(seq);
         return syncStateToMVError(state);
     }
 
@@ -357,17 +363,18 @@ namespace USBDevice
             });
         
         // 同步事件
-        m_request.emplace(pack.packSeq(), std::make_shared<Tool::SyncEvent>());
+        const uint16_t seq = pack.packSeq();
+        m_request.emplace(seq, std::make_shared<Tool::SyncEvent>());
 
         int rst = send(pack);
         if(MV_OK != rst)
         {
-            m_request.erase(pack.packSeq());
+            m_request.erase(seq);
             return rst;
         }
 
-        auto state = m_request[pack.packSeq()]->wait(c_requestOutTime);
-
+        auto state = m_request[seq]->wait(c_requestOutTime);
+        m_request.erase(seq);
         return syncStateToMVError(state);
     }
 
@@ -402,17 +409,71 @@ namespace USBDevice
             { key, {} }
             });
         
-        m_request.emplace(pack.packSeq(), std::make_shared<Tool::SyncEvent>());
+        const uint16_t seq = pack.packSeq();
+        m_request.emplace(seq, std::make_shared<Tool::SyncEvent>());
 
         int rst = send(pack);
         if(rst != MV_OK)
         {
-            m_request.erase(pack.packSeq());
+            m_request.erase(seq);
             return rst;
         }
         // tlv数据
-        int state = m_request[pack.packSeq()]->wait(c_requestOutTime);
-        return syncStateToMVError(state);
+        int state = m_request[seq]->wait(c_requestOutTime);
+        rst = syncStateToMVError(state);
+        if(rst == MV_OK)
+        {
+            auto values = m_request[seq]->getUserData<std::vector<Device::TlvSegment>>();
+            if(values == nullptr)
+            {
+                m_request.erase(seq);
+                return MV_E_NODATA;
+            }
+
+            for(auto& it : *values)
+            {
+                if(it.tag == key)
+                {
+                    switch(Device::checkPropertyType(it.tag))
+                    {
+                    case Device::EPropertyType::eBool:
+                    {
+                        bool tmp;
+                        memcpy(&tmp, it.value.data(), sizeof(bool));
+                        outValue.emplace<bool>(tmp);
+                    };
+                    case Device::EPropertyType::eInteger:
+                    {
+                        uint64_t tmp;
+                        memcpy(&tmp, it.value.data(), sizeof(uint64_t));
+                        outValue.emplace<uint64_t>(tmp);
+                    };
+                    case Device::EPropertyType::eFloat:
+                    {
+                        float tmp;
+                        memcpy(&tmp, it.value.data(), sizeof(float));
+                        outValue.emplace<float>(tmp);
+                    };
+                    case Device::EPropertyType::eEnum:
+                    {
+                        uint32_t tmp;
+                        memcpy(&tmp, it.value.data(), sizeof(uint32_t));
+                        outValue.emplace<uint32_t>(tmp);
+                    };
+                    case Device::EPropertyType::eString:
+                    {
+                        std::string tmp;
+                        tmp.assign(it.value.begin(), it.value.end());
+                        outValue.emplace<std::string>(tmp);
+                    };
+                    default:break;
+                    }
+                }
+            }
+        }
+
+        m_request.erase(seq);
+        return rst;
     }
 
     int USBCameraDevice::searchDevice(MV_CC_DEVICE_INFO_LIST& infos)
@@ -526,6 +587,11 @@ namespace USBDevice
         }break;
         default:break;
         }
+    }
+
+    void USBCameraDevice::deviceStateChanged()
+    {
+        disconnectDevice();
     }
 
     int USBCameraDevice::softTriggerOnce()

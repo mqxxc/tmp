@@ -277,4 +277,12 @@ namespace Protocol
     {
         return {};
     }
+
+    void USBTransportLayer::setPullOutCallback(DevicePullOutCallback fun)
+    {
+        if(d!= nullptr && d->m_driv != nullptr)
+        {
+            d->m_driv->setPullOutCallback(fun);
+        }
+    }
 }
