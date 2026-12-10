@@ -1,4 +1,4 @@
-#include "include/internal/tool/SyncEvent.h"
+#include "include/internal/tool/SyncEvent.hpp"
 
 namespace Tool
 {
@@ -59,11 +59,5 @@ namespace Tool
     void SyncEvent::setUserData(std::any&& data)
     {
         m_userData = std::move(data);
-    }
-
-    template<typename T>
-    T* SyncEvent::getUserData()
-    {
-        return std::any_cast<T>(m_userData);
     }
 }

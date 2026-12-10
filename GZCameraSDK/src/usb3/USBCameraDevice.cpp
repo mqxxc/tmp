@@ -5,7 +5,7 @@
 #include "include/MvErrorDefine.h"
 #include "include/internal/CmdProtocolPack.h"
 #include "include/internal/usb3/WindowsVideoCapture.h"
-#include "include/internal/tool/SyncEvent.h"
+#include "include/internal/tool/SyncEvent.hpp"
 #include "include/internal/tool/FrameBuffer.h"
 #include "include/internal/tool/EventDistrib.h"
 #include "include/internal/tool/PacketAssembler.h"
@@ -46,7 +46,6 @@ namespace USBDevice
 
         std::list<Device::TlvSegment> values;
         pack.values(values);
-        pack.writeCRC();
     }
 
     int syncStateToMVError(int state)
@@ -486,7 +485,7 @@ namespace USBDevice
 
         Protocol::libusbDriv obj;
         auto infoList = obj.searchDevice();
-        infos.nDeviceNum = std::min(infoList.size(), (size_t)MV_MAX_DEVICE_NUM);
+        infos.nDeviceNum = static_cast<uint32_t>(std::min(infoList.size(), (size_t)MV_MAX_DEVICE_NUM));
 
         int index = 0;
         for(auto it : infoList)

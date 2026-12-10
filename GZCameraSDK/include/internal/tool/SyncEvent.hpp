@@ -36,7 +36,10 @@ namespace Tool
          * @return T* 结果指针需要判空
          */
         template<typename T>
-        T* getUserData();
+        T* getUserData()
+        {
+            return std::any_cast<T>(&m_userData);
+        }
 
     private:
         mutable std::mutex m_mutex;             // 互斥量

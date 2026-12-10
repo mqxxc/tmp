@@ -76,10 +76,16 @@ namespace Device
 
     size_t PacketAssembler::findMagic() const
     {
+        std::vector<uint8_t> tmp;
+        tmp.reserve(2);
+        tmp[0] = cSyncCode & 0xF0;
+        tmp[0] = cSyncCode & 0X0F;
+
         auto it = std::search(
             m_buffer.begin(),
             m_buffer.end(),
-            cSyncCode
+            tmp.begin(),
+            tmp.end()
         );
 
         return static_cast<size_t>(

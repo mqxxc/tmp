@@ -65,6 +65,11 @@ namespace Tool
 
 
     // ---------------------- EventDistrib ----------------------------
+    EventDistrib::~EventDistrib()
+    {
+        stop();
+    }
+
     void EventDistrib::start(EventDealWithFun fun)
     {
         stop();

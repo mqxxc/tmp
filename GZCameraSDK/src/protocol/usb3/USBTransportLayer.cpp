@@ -267,8 +267,6 @@ namespace Protocol
 
     void USBTransportLayer::setProtocolConfig(const std::map<std::string, std::any>& config)
     {
-        ProtocolBase::setProtocolConfig(config);
-
         //将map转化成USBDeviceConfig结构体
         d->m_config.formMap(config);
     }
