@@ -1,0 +1,9 @@
+/build*/
+/out/
+/.vs/
+/.vscode/
+*.user
+compile_commands.json
+
+__pycache__/
+*.pyc

@@ -1,0 +1,6 @@
+#pragma once
+
+#define GZAPP_VERSION_MAJOR 1
+#define GZAPP_VERSION_MINOR 0
+#define GZAPP_VERSION_PATCH 0
+#define GZAPP_VERSION_STRING "1.0.0"

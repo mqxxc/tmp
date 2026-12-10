@@ -1,0 +1,21 @@
+[Unit]
+Description=GZ camera sensor control application
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+# /dev/mem access needs root (or CAP_SYS_RAWIO and a non-strict devmem kernel).
+ExecStart=/usr/bin/gzcam-app -c /etc/gzcam/app.ini
+Restart=on-failure
+RestartSec=2
+LimitNOFILE=1024
+
+# Uncomment to run as a dedicated user that has access to /dev/i2c-* and
+# CAP_SYS_RAWIO (the service then needs User= and AmbientCapabilities=).
+# User=gzcam
+# Group=gzcam
+# AmbientCapabilities=CAP_SYS_RAWIO
+
+[Install]
+WantedBy=multi-user.target
