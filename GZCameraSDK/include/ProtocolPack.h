@@ -69,13 +69,5 @@ namespace gzs::dev
          * 
          */
         virtual void clear() = 0;
-
-        /**
-         * @brief 向数据后追加数据
-         * 
-         */
-        virtual void appendData(const std::vector<uint8_t>& data) = 0;
-
-        //virtual bool is
     };
 }
