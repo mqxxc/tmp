@@ -1,4 +1,4 @@
-#include "pack/CmdProtocolPack.h"
+#include "CmdProtocolPack.h"
 #include <cstring>
 
 namespace Device
