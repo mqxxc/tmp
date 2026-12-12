@@ -5,7 +5,6 @@
 #include <vector>
 #include <list>
 
-
 namespace Device
 {
     // ================= TLV 结构定义 =================

@@ -7,7 +7,7 @@ namespace gzs
     namespace app
     {
         class CommanderBase;
-        class RegisterHand;
+        class MmapRegisterBackend;
 
         /**
          * @brief
@@ -35,7 +35,7 @@ namespace gzs
              *
              * @return std::shared_ptr<DDRCommunication> DDR操作对象
              */
-            inline std::shared_ptr<RegisterHand> regHandle() const
+            inline std::shared_ptr<MmapRegisterBackend> regHandle() const
             {
                 return m_regHand;
             }
@@ -52,7 +52,7 @@ namespace gzs
              * @brief DDR操作封装类
              *
              */
-            std::shared_ptr<RegisterHand> m_regHand = nullptr;
+            std::shared_ptr<MmapRegisterBackend> m_regHand = nullptr;
 
             /**
              * @brief 已注册的命令列表
