@@ -2,8 +2,9 @@
 /out/
 /.vs/
 /.vscode/
+/back/
+
 *.user
 compile_commands.json
-
-__pycache__/
-*.pyc
+clang-format.txt
+.clang-format
