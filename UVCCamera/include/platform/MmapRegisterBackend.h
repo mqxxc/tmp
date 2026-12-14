@@ -4,7 +4,7 @@
 
 namespace gzs
 {
-    namespace app
+    namespace sys
     {
         /**
          * @brief 负责与映射的寄存器交互

@@ -3,12 +3,13 @@
 
 #include "SimpleIni.h"
 #include <algorithm>
+#include <fstream>
 #include <sstream>
 #include <string>
+#include <unistd.h>
 #include <unordered_map>
 #include <vector>
-#include <unistd.h>
-#include <fstream>
+
 
 namespace gzs
 {
@@ -35,10 +36,7 @@ namespace gzs
             bool isValid() const { return m_isValid; }
             const T& value() const { return m_value; }
 
-            const T* operator->() const
-            {
-                return &m_value;
-            }
+            const T* operator->() const { return &m_value; }
 
         private:
             T m_value;
@@ -141,7 +139,19 @@ namespace gzs
 
                 try
                 {
-                    return std::stoi(value);
+
+                    int base = 10;
+                    const char* ptr = value;
+                    if(ptr[0] == '+' || ptr[0] == '-')
+                    {
+                        ++ptr;
+                    }
+                    if (ptr[0] == '0' &&
+                        (ptr[1] == 'x' || ptr[1] == 'X'))
+                    {
+                        base = 16;
+                    }
+                    return std::stoi(value, nullptr, base);
                 }
                 catch (const std::exception&)
                 {
@@ -585,7 +595,8 @@ namespace gzs
 
                         if (!keyCommentToUse.empty())
                         {
-                            setKeyComment(it.first, values.first, values.second, keyCommentToUse);
+                            setKeyComment(it.first, values.first, values.second,
+                                          keyCommentToUse);
                         }
                         else
                         {
@@ -673,7 +684,7 @@ namespace gzs
             bool ensureFileExists(const std::string& filepath)
             {
                 // 检查文件是否存在
-                if(access(filepath.c_str(), F_OK) == 0)
+                if (access(filepath.c_str(), F_OK) == 0)
                 {
                     return true; // 文件已存在
                 }

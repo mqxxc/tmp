@@ -1,14 +1,13 @@
 #pragma once
-#include "Config.h"
-
+#include <atomic>
 #include <condition_variable>
 #include <cstdint>
 #include <functional>
+#include <list>
 #include <memory>
 #include <mutex>
 #include <string>
 #include <vector>
-#include <atomic>
 
 namespace Device
 {
@@ -17,11 +16,15 @@ namespace Device
 
 namespace gzs
 {
+    namespace cmf
+    {
+        class ModernIni;
+    }
     namespace sys
     {
         class Interruption;
     }
-    namespace dev 
+    namespace dev
     {
         class ProtocolPack;
     }
@@ -35,7 +38,7 @@ namespace gzs
         {
         public:
             Application();
-            ~Application();
+            ~Application() = default;
 
             Application(const Application&) = delete;
             Application(Application&&) = delete;
@@ -44,27 +47,32 @@ namespace gzs
         public:
             /**
              * @brief 初始化应用配置
-             * 
+             *
              * @param configPath 配置文件爱你路径
              * @return true 初始化应用成功
              * @return false 初始化应用失败
              */
             bool initApp(const std::string& configPath);
 
-            bool initRegister();
-            
+            bool initRegister(const std::string& regDirPath);
+
             int run(const std::function<bool()>& shouldStop);
 
         private:
+            /**
+             * @brief 发送usb回复数据
+             *
+             * @param pack 要回复的数据
+             */
             void replyAnswer(const std::vector<uint8_t>& pack);
 
-            void onInterruption();              // 中断触发回调
+            void onInterruption(); // 中断触发回调
 
-            void readCmdDataThread();           // 中断之后读取数据线程函数
-            void cmdWorkThread();               // 处理队列中的命令线程函数
+            void readCmdDataThread(); // 中断之后读取数据线程函数
+            void cmdWorkThread();     // 处理队列中的命令线程函数
 
         private:
-            Config m_appConfig;
+            std::string m_regConfigDirPath;
 
             // ----------- 读取包数据
             std::mutex m_readMuxtex;
@@ -72,11 +80,14 @@ namespace gzs
             std::atomic<bool> m_readRun;
 
             // ----------- 处理命令
-            std::list<std::shared_ptr<dev::ProtocolPack>> m_cmdList;        // 待处理命令队列
+            std::list<std::shared_ptr<dev::ProtocolPack>>
+                m_cmdList; // 待处理命令队列
             std::mutex m_workMuxtex;
             std::condition_variable m_workCV;
             std::atomic<bool> m_workRun;
 
+            std::unique_ptr<cmf::ModernIni> m_appConfig =
+                nullptr; // 应用配置文件
             std::unique_ptr<CommanderManager> m_commManager =
                 nullptr; // 命令管理
             std::unique_ptr<sys::Interruption> m_interruption =

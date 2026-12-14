@@ -13,7 +13,7 @@
 
 namespace gzs
 {
-    namespace app
+    namespace sys
     {
         size_t pageSize()
         {
@@ -235,7 +235,7 @@ namespace gzs
                 const size_t remaining = length - position;
 
                 auto readOffset =
-                    pointer % width; // 读取时地址与寄存器位数之间的偏移
+                    (uint32_t)pointer % width; // 读取时地址与寄存器位数之间的偏移
                 if (readOffset == 0 && remaining >= width)
                 {
                     uint32_t value = 0x00;

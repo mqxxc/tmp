@@ -1,9 +1,11 @@
 #include "application.h"
 #include "CommanderManager.h"
+#include "RegInternalization.h"
 #include "command/CommanderBase.h"
-#include "platform/MmapRegisterBackend.h"
 #include "platform/Interruption.h"
+#include "platform/MmapRegisterBackend.h"
 #include "tool/PacketAssembler.h"
+#include "tool/modernIni.hpp"
 
 #include <climits>
 #include <thread>
@@ -12,107 +14,77 @@ namespace gzs
 {
     namespace app
     {
-
-        bool cfgInt(const Config& config, const std::string& section,
-                    const std::string& key, long long minValue,
-                    long long maxValue, long long defaultValue, long long& out,
-                    std::string& err)
-        {
-            if (!config.has(section, key))
-            {
-                out = defaultValue;
-                return true;
-            }
-            const std::string raw = config.get(section, key);
-            long long value = 0;
-            if (!parseInteger(raw, value))
-            {
-                err = "[" + section + "] " + key + ": invalid integer '" + raw +
-                      "'";
-                return false;
-            }
-            if (value < minValue || value > maxValue)
-            {
-                err = "[" + section + "] " + key + ": out of range (" +
-                      std::to_string(value) + ")";
-                return false;
-            }
-            out = value;
-            return true;
-        }
-
-        bool cfgRequiredInt(const Config& config, const std::string& section,
-                            const std::string& key, long long minValue,
-                            long long maxValue, long long& out,
-                            std::string& err)
-        {
-            if (!config.has(section, key))
-            {
-                err = "[" + section + "] missing required key: " + key;
-                return false;
-            }
-            return cfgInt(config, section, key, minValue, maxValue, 0, out,
-                          err);
-        }
-
-        bool cfgBool(const Config& config, const std::string& section,
-                     const std::string& key, bool defaultValue, bool& out,
-                     std::string& err)
-        {
-            if (!config.has(section, key))
-            {
-                out = defaultValue;
-                return true;
-            }
-            const std::string raw = config.get(section, key);
-            if (!parseBoolean(raw, out))
-            {
-                err = "[" + section + "] " + key + ": invalid boolean '" + raw +
-                      "'";
-                return false;
-            }
-            return true;
-        }
-
         Application::Application()
         {
             m_readRun = false;
             m_workRun = false;
 
-
             m_commManager = std::make_unique<CommanderManager>();
 
             m_interruption = std::make_unique<sys::Interruption>();
 
-            m_packAssembler = std::make_unique<Device::PacketAssembler>([this](const Device::CmdProtocolPack& pack){
-                // 将包数据拷并加入到队列中
-                auto tmp = std::make_shared<Device::CmdProtocolPack>(pack);
+            m_packAssembler = std::make_unique<Device::PacketAssembler>(
+                [this](const Device::CmdProtocolPack& pack)
+                {
+                    // 将包数据拷并加入到队列中
+                    auto tmp = std::make_shared<Device::CmdProtocolPack>(pack);
 
-                m_workMuxtex.lock();
-                m_cmdList.emplace_back(std::move(tmp));
-                m_workMuxtex.unlock();
-            });
+                    m_workMuxtex.lock();
+                    m_cmdList.emplace_back(std::move(tmp));
+                    m_workMuxtex.unlock();
+                });
         }
-
-        Application::~Application() = default;
 
         bool Application::initApp(const std::string& configPath)
         {
-            std::string err;
-            if (!Config::parseFile(configPath, m_appConfig, err))
+            // 读取软件配置初始化参数
+            m_appConfig = std::make_unique<cmf::ModernIni>(configPath);
+            return m_appConfig->isLoaded();
+        }
+
+        bool Application::initRegister(const std::string& regDirPath)
+        {
+            // 读取寄存器缓存配置并初始化对应寄存器值
+            m_regConfigDirPath = regDirPath;
+
+            if (m_appConfig == nullptr)
             {
                 return false;
             }
 
-            return true;
+            auto sensorLen = m_appConfig->getValue<int>("mmap", "sensor_Len");
+            auto sensorSPILen =
+                m_appConfig->getValue<int>("mmap", "sensor_spi_Len");
+            auto sensorAOffset = m_appConfig->getValue<int>("mmap", "sensor_a");
+            auto sensorSPIAPffset =
+                m_appConfig->getValue<int>("mmap", "sensor_spi_a");
+            auto sensorBOffset = m_appConfig->getValue<int>("mmap", "sensor_b");
+            auto sensorSPIBPffset =
+                m_appConfig->getValue<int>("mmap", "sensor_spi_b");
+
+            if (!sensorLen.isValid() || !sensorSPILen.isValid() ||
+                !sensorAOffset.isValid() || !sensorSPIAPffset.isValid() ||
+                !sensorBOffset.isValid() || !sensorSPIBPffset.isValid())
+            {
+                return false;
+            }
+
+            RegInternalization config(m_commManager->regHandle());
+            config.setRegParagraph(
+                { static_cast<uint32_t>(sensorAOffset.value()),
+                  static_cast<uint32_t>(sensorBOffset.value()),
+                  static_cast<uint32_t>(sensorSPIAPffset.value()),
+                  static_cast<uint32_t>(sensorSPIBPffset.value()),
+                  static_cast<uint32_t>(sensorLen.value()),
+                  static_cast<uint32_t>(sensorSPILen.value()) });
+            return config.initRegFromFile(regDirPath);
         }
 
         int Application::run(const std::function<bool()>& shouldStop)
         {
             int res = 0;
-            while(shouldStop())
+            while (shouldStop())
             {
-                
             };
 
             return res;
@@ -189,7 +161,8 @@ namespace gzs
                     }
                     else
                     {
-                        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+                        std::this_thread::sleep_for(
+                            std::chrono::milliseconds(10));
                     }
 
                     continue;
@@ -205,7 +178,8 @@ namespace gzs
                 uint32_t position = 0;
                 while (canReadCount - position > width)
                 {
-                    if (!mmap->read(regOffsetR, *(uint32_t*)(buffer.data() + position)))
+                    if (!mmap->read(regOffsetR,
+                                    *(uint32_t*)(buffer.data() + position)))
                     {
                         break;
                     }
@@ -217,7 +191,6 @@ namespace gzs
                 m_packAssembler->parse();
 
                 // TODO 在回调中将包数据添加到包队列中
-
             }
         }
 
@@ -247,7 +220,8 @@ namespace gzs
                     }
                     else
                     {
-                        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+                        std::this_thread::sleep_for(
+                            std::chrono::milliseconds(10));
                     }
 
                     continue;
@@ -268,7 +242,7 @@ namespace gzs
                     cmd = nullptr; // 释放接收包内存
 
                     // 回复ack
-                    if(ackPacl.empty())
+                    if (ackPacl.empty())
                     {
                         replyAnswer(ackPacl);
                     }

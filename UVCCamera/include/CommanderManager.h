@@ -8,11 +8,15 @@ namespace gzs
     {
         class ProtocolPack;
     }
+    namespace sys 
+    {
+        class MmapRegisterBackend;
+    }
 
     namespace app
     {
         class CommanderBase;
-        class MmapRegisterBackend;
+
 
         /**
          * @brief
@@ -40,7 +44,7 @@ namespace gzs
              *
              * @return std::shared_ptr<DDRCommunication> DDR操作对象
              */
-            inline std::shared_ptr<MmapRegisterBackend> regHandle() const
+            inline std::shared_ptr<sys::MmapRegisterBackend> regHandle() const
             {
                 return m_regHand;
             }
@@ -57,7 +61,7 @@ namespace gzs
              * @brief DDR操作封装类
              *
              */
-            std::shared_ptr<MmapRegisterBackend> m_regHand = nullptr;
+            std::shared_ptr<sys::MmapRegisterBackend> m_regHand = nullptr;
 
             /**
              * @brief 已注册的命令列表
