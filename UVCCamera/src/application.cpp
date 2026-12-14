@@ -1,11 +1,8 @@
 #include "application.h"
-#include "CommanderManager.h"
+
 #include "RegInternalization.h"
 #include "command/CommanderBase.h"
-#include "platform/Interruption.h"
 #include "platform/MmapRegisterBackend.h"
-#include "tool/PacketAssembler.h"
-#include "tool/modernIni.hpp"
 
 #include <climits>
 #include <thread>
@@ -14,9 +11,10 @@ namespace gzs
 {
     namespace app
     {
+        constexpr char c_uioPath[] = "/dev/uio0";
+
         Application::Application()
         {
-            m_readRun = false;
             m_workRun = false;
 
             m_commManager = std::make_unique<CommanderManager>();
@@ -33,6 +31,16 @@ namespace gzs
                     m_cmdList.emplace_back(std::move(tmp));
                     m_workMuxtex.unlock();
                 });
+        }
+
+        Application::~Application()
+        {
+            m_workRun = false;
+            m_workCV.notify_all();
+            if (m_workThread.joinable())
+            {
+                m_workThread.join();
+            }
         }
 
         bool Application::initApp(const std::string& configPath)
@@ -83,9 +91,15 @@ namespace gzs
         int Application::run(const std::function<bool()>& shouldStop)
         {
             int res = 0;
-            while (shouldStop())
-            {
-            };
+            // 开启处理命令线程
+            m_workThread = std::thread(&Application::cmdWorkThread, this);
+
+            // 开启中断监听线程
+            m_interruption->registerUIO(
+                c_uioPath, true, std::bind(&Application::onInterruption, this));
+            m_interruption->startListen();
+
+            readCmdDataThread(shouldStop);
 
             return res;
         }
@@ -127,7 +141,8 @@ namespace gzs
             }
         }
 
-        void Application::readCmdDataThread()
+        void
+        Application::readCmdDataThread(const std::function<bool()>& shouldStop)
         {
             constexpr uint8_t width = sizeof(uint32_t);
             const uint32_t maxInterval = 0; // TODO 替换成配置文件中的间隔
@@ -140,7 +155,7 @@ namespace gzs
             auto start = std::chrono::steady_clock::now();
             std::vector<uint8_t> buffer;
 
-            while (m_readRun)
+            while (shouldStop())
             {
                 // 读取可读数量
                 if (!mmap->read(regOffsetRC, canReadCount))
@@ -190,7 +205,7 @@ namespace gzs
                 m_packAssembler->append(buffer.data(), canReadCount);
                 m_packAssembler->parse();
 
-                // TODO 在回调中将包数据添加到包队列中
+                // 在回调中将包数据添加到包队列中
             }
         }
 

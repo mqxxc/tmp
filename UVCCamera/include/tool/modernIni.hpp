@@ -10,7 +10,6 @@
 #include <unordered_map>
 #include <vector>
 
-
 namespace gzs
 {
     namespace cmf
@@ -105,14 +104,12 @@ namespace gzs
             // 键值操作
         public:
             // 类型安全的值获取方法
-            template <typename T>
-            optionalVar<T> getValue(const std::string& section,
-                                    const std::string& key) const;
 
-            template <>
-            optionalVar<std::string>
-            getValue<std::string>(const std::string& section,
-                                  const std::string& key) const
+            template <typename T,
+                      typename std::enable_if<
+                          std::is_same<T, std::string>::value, int>::type = 0>
+            optionalVar<std::string> getValue(const std::string& section,
+                                              const std::string& key) const
             {
                 if (!m_loaded)
                     return optionalVar<std::string>();
@@ -125,9 +122,11 @@ namespace gzs
                 return std::string{ value };
             }
 
-            template <>
-            optionalVar<int> getValue<int>(const std::string& section,
-                                           const std::string& key) const
+            template <typename T,
+                      typename std::enable_if<std::is_same<T, int>::value,
+                                              int>::type = 0>
+            optionalVar<int> getValue(const std::string& section,
+                                      const std::string& key) const
             {
                 if (!m_loaded)
                     return optionalVar<int>();
@@ -142,12 +141,11 @@ namespace gzs
 
                     int base = 10;
                     const char* ptr = value;
-                    if(ptr[0] == '+' || ptr[0] == '-')
+                    if (ptr[0] == '+' || ptr[0] == '-')
                     {
                         ++ptr;
                     }
-                    if (ptr[0] == '0' &&
-                        (ptr[1] == 'x' || ptr[1] == 'X'))
+                    if (ptr[0] == '0' && (ptr[1] == 'x' || ptr[1] == 'X'))
                     {
                         base = 16;
                     }
@@ -159,8 +157,10 @@ namespace gzs
                 }
             }
 
-            template <>
-            optionalVar<double> getValue<double>(const std::string& section,
+            template <typename T,
+                      typename std::enable_if<std::is_same<T, double>::value,
+                                              int>::type = 0>
+            optionalVar<double> getValue(const std::string& section,
                                                  const std::string& key) const
             {
                 if (!m_loaded)
@@ -181,8 +181,10 @@ namespace gzs
                 }
             }
 
-            template <>
-            optionalVar<bool> getValue<bool>(const std::string& section,
+            template <typename T,
+                      typename std::enable_if<std::is_same<T, bool>::value,
+                                              int>::type = 0>
+            optionalVar<bool> getValue(const std::string& section,
                                              const std::string& key) const
             {
                 if (!m_loaded)

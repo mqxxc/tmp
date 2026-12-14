@@ -7,7 +7,13 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
+
+#include "CommanderManager.h"
+#include "platform/Interruption.h"
+#include "tool/PacketAssembler.h"
+#include "tool/modernIni.hpp"
 
 namespace Device
 {
@@ -16,14 +22,6 @@ namespace Device
 
 namespace gzs
 {
-    namespace cmf
-    {
-        class ModernIni;
-    }
-    namespace sys
-    {
-        class Interruption;
-    }
     namespace dev
     {
         class ProtocolPack;
@@ -31,14 +29,13 @@ namespace gzs
 
     namespace app
     {
-        class CommanderManager;
         class CommanderBase;
 
         class Application
         {
         public:
             Application();
-            ~Application() = default;
+            ~Application();
 
             Application(const Application&) = delete;
             Application(Application&&) = delete;
@@ -68,8 +65,9 @@ namespace gzs
 
             void onInterruption(); // 中断触发回调
 
-            void readCmdDataThread(); // 中断之后读取数据线程函数
-            void cmdWorkThread();     // 处理队列中的命令线程函数
+            void readCmdDataThread(
+                const std::function<bool()>& shouldStop); // 中断之后读取数据
+            void cmdWorkThread(); // 处理队列中的命令线程函数
 
         private:
             std::string m_regConfigDirPath;
@@ -77,9 +75,9 @@ namespace gzs
             // ----------- 读取包数据
             std::mutex m_readMuxtex;
             std::condition_variable m_readCV;
-            std::atomic<bool> m_readRun;
 
             // ----------- 处理命令
+            std::thread m_workThread;
             std::list<std::shared_ptr<dev::ProtocolPack>>
                 m_cmdList; // 待处理命令队列
             std::mutex m_workMuxtex;
