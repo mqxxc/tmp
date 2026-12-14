@@ -1,4 +1,4 @@
-#include "EventDistrib.hpp"
+#include "tool/EventDistrib.hpp"
 
 namespace Tool
 {
@@ -147,6 +147,7 @@ namespace Tool
         clearEventList();
 
         m_runing = false;
+        m_distributionCV.notify_all();
 
         if(m_eventDistribution.joinable())
         {

@@ -1,4 +1,4 @@
-#include "Interruption.h"
+#include "platform/Interruption.h"
 
 #include <cstdint>
 #include <fcntl.h>
@@ -9,7 +9,7 @@
 #include <sys/epoll.h>
 #include <unistd.h>
 
-namespace gzd
+namespace gzs
 {
     namespace sys
     {
@@ -144,4 +144,4 @@ namespace gzd
             }
         }
     } // namespace sys
-} // namespace gzd
+} // namespace gzs

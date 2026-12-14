@@ -25,7 +25,7 @@ namespace gzs
              * @return 响应包
              */
             virtual std::vector<uint8_t>
-            execute(const std::vector<uint8_t>& msg);
+            execute(std::shared_ptr<gzs::dev::ProtocolPack> pack);
 
             /**
              * @brief 探测当前消息此命令是否有能力处理
@@ -34,19 +34,9 @@ namespace gzs
              * @return true 探测成功本命令对象拥有能力处理
              * @return false 探测失败本命令对象没有能力处理
              */
-            virtual bool detect(const std::vector<uint8_t>& msg) = 0;
+            virtual bool detect(std::shared_ptr<gzs::dev::ProtocolPack> pack) = 0;
 
         protected:
-            /**
-             * @brief 解包
-             *
-             * @param msg 一帧完整的消息
-             * @return std::shared_ptr<gzs::dev::ProtocolPack>
-             * 完整帧消息结构体形式
-             */
-            virtual std::shared_ptr<gzs::dev::ProtocolPack>
-            unpack(const std::vector<uint8_t>& msg);
-
             /**
              * @brief
              * 根据包内容进行响应的行为(诸如设置和读取DDR)并返回对应的响应包

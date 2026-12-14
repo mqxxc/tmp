@@ -1,4 +1,4 @@
-#include "CmdProtocolPack.h"
+#include "pack/CmdProtocolPack.h"
 #include <cstring>
 
 namespace Device
@@ -104,14 +104,14 @@ namespace Device
     void CmdProtocolPack::fromData(const uint8_t* data, size_t len)
     {
         if(len < c_cmdHeaderSize + 2)
-        {// 数据长度不足头长度 + 尾部crc校验
+        {   // 数据长度不足头长度 + 尾部crc校验  
             return;
         }
 
         memcpy(m_header.raw, data, c_cmdHeaderSize);
 
         // 解析tlv
-        for(int i = c_cmdHeaderSize; i < len- 2;)
+        for(size_t i = c_cmdHeaderSize; i < len- 2;)
         {
             TlvSegment tlv;
             uint16_t len = 0x00;

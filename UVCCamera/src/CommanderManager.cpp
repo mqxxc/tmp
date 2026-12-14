@@ -10,11 +10,11 @@ namespace gzs
         CommanderManager::CommanderManager() { initRegisterAll(); }
 
         std::shared_ptr<CommanderBase>
-        CommanderManager::dispatch(const std::vector<uint8_t>& msg)
+        CommanderManager::dispatch(std::shared_ptr<dev::ProtocolPack> pack)
         {
             for (auto& it : m_commanders)
             {
-                if (it->detect(msg))
+                if (it->detect(pack))
                 {
                     return it;
                 }

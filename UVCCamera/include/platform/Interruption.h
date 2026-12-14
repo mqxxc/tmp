@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-namespace gzd
+namespace gzs
 {
     namespace sys
     {
@@ -66,4 +66,4 @@ namespace gzd
             static int s_epfd; // epoll句柄
         };
     } // namespace sys
-} // namespace gzd
+} // namespace gzs

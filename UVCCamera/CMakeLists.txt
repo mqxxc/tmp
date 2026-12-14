@@ -14,8 +14,14 @@ target_include_directories(${PROJECT_NAME} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/in
 target_include_directories(${PROJECT_NAME} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_14)
 
-if(Linux)
+if(UNIX)
+    message("linux")
     find_package(Threads REQUIRED)
-    target_link_libraries(gzapp_core PUBLIC Threads::Threads)
-    target_compile_options(gzcam-app PRIVATE -Wall -Wextra -Wpedantic)
+    target_link_libraries(${PROJECT_NAME} PUBLIC 
+        Threads::Threads
+    )
+
+    target_link_libraries(${PROJECT_NAME} PRIVATE pthread)
+
+    target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Wpedantic)
 endif()

@@ -4,6 +4,11 @@
 
 namespace gzs
 {
+    namespace dev
+    {
+        class ProtocolPack;
+    }
+
     namespace app
     {
         class CommanderBase;
@@ -23,12 +28,12 @@ namespace gzs
             /**
              * @brief 探测帧数据返回对应的命令指针
              *
-             * @param msg 一个完整的请求包
+             * @param pack 一个完整的请求包
              * @return std::shared_ptr<CommanderBase>
              * 返回第一个探测成功的命令指针，否者返回空
              */
             std::shared_ptr<CommanderBase>
-            dispatch(const std::vector<uint8_t>& msg);
+            dispatch(std::shared_ptr<dev::ProtocolPack> pack);
 
             /**
              * @brief 获取DDR操作对象

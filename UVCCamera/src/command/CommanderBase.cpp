@@ -1,5 +1,4 @@
-#include "include/command/CommanderBase.h"
-#include "pack/CmdProtocolPack.h"
+#include "command/CommanderBase.h"
 
 namespace gzs
 {
@@ -11,22 +10,11 @@ namespace gzs
         }
 
         std::vector<uint8_t>
-        CommanderBase::execute(const std::vector<uint8_t>& msg)
+        CommanderBase::execute(std::shared_ptr<gzs::dev::ProtocolPack> pack)
         {
-            auto pack = unpack(msg);
-
             auto ackPack = actions(pack);
 
             return packaging(ackPack);
-        }
-
-        std::shared_ptr<gzs::dev::ProtocolPack>
-        CommanderBase::unpack(const std::vector<uint8_t>& msg)
-        {
-            auto pack = std::make_shared<Device::CmdProtocolPack>();
-            pack->fromData(msg);
-
-            return pack;
         }
 
         std::vector<uint8_t>
