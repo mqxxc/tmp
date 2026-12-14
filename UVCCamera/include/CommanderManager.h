@@ -29,6 +29,8 @@ namespace gzs
             CommanderManager();
             ~CommanderManager() = default;
 
+            void setRegHand(std::shared_ptr<sys::MmapRegisterBackend> regHand);
+
             /**
              * @brief 探测帧数据返回对应的命令指针
              *

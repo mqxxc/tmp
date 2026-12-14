@@ -691,7 +691,7 @@ namespace gzs
                     return true; // 文件已存在
                 }
 
-                /*TODO 当前为c++ 14
+                /*TODO 当前为c++ 14暂不校验目录是否存在
                 // 确保父目录存在
                 auto parentPath = std::filesystem::path(filepath).parent_path();
                 if (!parentPath.empty())

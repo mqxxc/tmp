@@ -92,6 +92,8 @@ namespace gzs
                 nullptr; // 设备中断
             std::unique_ptr<Device::PacketAssembler> m_packAssembler =
                 nullptr; // 收包管理
+            std::shared_ptr<sys::MmapRegisterBackend> m_regHand =
+                nullptr; // 寄存器地址内存映射
         };
 
     } // namespace app

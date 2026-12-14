@@ -12,6 +12,7 @@ namespace gzs
     namespace app
     {
         constexpr char c_uioPath[] = "/dev/uio0";
+        constexpr char c_mmapPath[] = "/dev/mem";
 
         Application::Application()
         {
@@ -20,6 +21,8 @@ namespace gzs
             m_commManager = std::make_unique<CommanderManager>();
 
             m_interruption = std::make_unique<sys::Interruption>();
+
+            m_regHand = std::make_unique<sys::MmapRegisterBackend>();
 
             m_packAssembler = std::make_unique<Device::PacketAssembler>(
                 [this](const Device::CmdProtocolPack& pack)
@@ -31,6 +34,8 @@ namespace gzs
                     m_cmdList.emplace_back(std::move(tmp));
                     m_workMuxtex.unlock();
                 });
+
+            m_commManager->setRegHand(m_regHand);
         }
 
         Application::~Application()
@@ -47,7 +52,16 @@ namespace gzs
         {
             // 读取软件配置初始化参数
             m_appConfig = std::make_unique<cmf::ModernIni>(configPath);
-            return m_appConfig->isLoaded();
+            if (m_appConfig->isLoaded())
+            {
+                return false;
+            }
+
+            // 开启寄存器地址映射
+            return m_regHand->open(
+                c_mmapPath,
+                m_appConfig->getValueOrDefault("mmap", "base", 0x43C00000),
+                m_appConfig->getValueOrDefault("mmap", "size", 0x00100010));
         }
 
         bool Application::initRegister(const std::string& regDirPath)
@@ -109,9 +123,15 @@ namespace gzs
         void Application::replyAnswer(const std::vector<uint8_t>& pack)
         {
             const uint32_t len = pack.size();
-            const uint32_t regOffsetWC = 0; // 可写数据量寄存器地址偏移
-            const uint32_t regOffsetW = 0;  // usb写寄存器地址偏移
-            const uint8_t width = 4;
+            uint32_t regOffsetWC = m_appConfig->getValueOrDefault(
+                "mmap", "usb_w_count",
+                0x100000); // 可写数据量寄存器地址偏移
+            uint32_t regOffsetW = m_appConfig->getValueOrDefault(
+                "mmap", "usb_w",
+                0x10000C); // usb写寄存器地址偏移
+            const uint8_t width = m_appConfig->getValueOrDefault(
+                "app", "reg_unit_width",
+                4);
             constexpr uint32_t dataUintSize = sizeof(uint32_t);
             auto mmap = m_commManager->regHandle();
             const uint8_t* dataPtr = pack.data();
@@ -145,9 +165,15 @@ namespace gzs
         Application::readCmdDataThread(const std::function<bool()>& shouldStop)
         {
             constexpr uint8_t width = sizeof(uint32_t);
-            const uint32_t maxInterval = 0; // TODO 替换成配置文件中的间隔
-            const uint32_t regOffsetRC = 0; // 可读数据量寄存器地址偏移
-            const uint32_t regOffsetR = 0;  // usb读取寄存器地址偏移
+            const uint32_t maxInterval = m_appConfig->getValueOrDefault(
+                "app", "max_read_interval",
+                500); // 最大允许读取usb无数据时间间隔单位ms
+            uint32_t regOffsetRC = m_appConfig->getValueOrDefault(
+                "mmap", "usb_r_count",
+                0x100004); // 可读数据量寄存器地址偏移
+            uint32_t regOffsetR = m_appConfig->getValueOrDefault(
+                "mmap", "usb_r",
+                0x100008); // usb读取寄存器地址偏移
 
             auto mmap = m_commManager->regHandle();
 
@@ -211,7 +237,8 @@ namespace gzs
 
         void Application::cmdWorkThread()
         {
-            const uint32_t maxInterval = 0; // 最大时间间隔
+            const uint32_t maxInterval = m_appConfig->getValueOrDefault(
+                "app", "max_read_interval", 500); // 最大时间间隔
 
             auto start = std::chrono::steady_clock::now();
 

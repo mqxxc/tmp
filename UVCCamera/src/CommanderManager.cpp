@@ -23,6 +23,11 @@ namespace gzs
             return {};
         }
 
+        void CommanderManager::setRegHand(std::shared_ptr<sys::MmapRegisterBackend> regHand)
+        {
+            m_regHand = regHand;
+        }
+
         void CommanderManager::initRegisterAll()
         {
             m_commanders.reserve(3);
