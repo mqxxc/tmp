@@ -13,35 +13,17 @@ namespace Device
         return m_header.version == cFrameVersion;
     }
 
-    uint8_t CmdProtocolPack::msgType() const
-    {
-        return m_header.msgType;
-    }
+    uint8_t CmdProtocolPack::msgType() const { return m_header.msgType; }
 
-    uint32_t CmdProtocolPack::cmdCode() const
-    {
-        return m_header.cmd;
-    }
+    uint32_t CmdProtocolPack::cmdCode() const { return m_header.cmd; }
 
-    uint32_t CmdProtocolPack::payloadLen() const
-    {
-        return m_header.payloadLen;
-    }
+    uint32_t CmdProtocolPack::payloadLen() const { return m_header.payloadLen; }
 
-    uint16_t CmdProtocolPack::packSeq() const
-    {
-        return m_header.seq;
-    }
+    uint16_t CmdProtocolPack::packSeq() const { return m_header.seq; }
 
-    uint8_t CmdProtocolPack::statusCode() const
-    {
-        return m_header.status;
-    }
+    uint8_t CmdProtocolPack::statusCode() const { return m_header.status; }
 
-    uint8_t CmdProtocolPack::flags() const
-    {
-        return m_header.flags;
-    }
+    uint8_t CmdProtocolPack::flags() const { return m_header.flags; }
 
     const std::vector<TlvSegment> CmdProtocolPack::values() const
     {
@@ -66,25 +48,16 @@ namespace Device
         m_header.msgType = type;
     }
 
-    void CmdProtocolPack::cmdCode(const uint32_t code)
-    {
-        m_header.cmd = code;
-    }
+    void CmdProtocolPack::cmdCode(const uint32_t code) { m_header.cmd = code; }
 
-    void CmdProtocolPack::packSeq(const uint16_t seq)
-    {
-        m_header.seq = seq;
-    }
+    void CmdProtocolPack::packSeq(const uint16_t seq) { m_header.seq = seq; }
 
     void CmdProtocolPack::statusCode(const uint8_t code)
     {
         m_header.status = code;
     }
 
-    void CmdProtocolPack::flags(const uint8_t flags)
-    {
-        m_header.flags = flags;
-    }
+    void CmdProtocolPack::flags(const uint8_t flags) { m_header.flags = flags; }
 
     void CmdProtocolPack::values(const std::list<TlvSegment>& values)
     {
@@ -103,15 +76,15 @@ namespace Device
 
     void CmdProtocolPack::fromData(const uint8_t* data, size_t len)
     {
-        if(len < c_cmdHeaderSize + 2)
-        {   // 数据长度不足头长度 + 尾部crc校验  
+        if (len < c_cmdHeaderSize + 2)
+        { // 数据长度不足头长度 + 尾部crc校验
             return;
         }
 
         memcpy(m_header.raw, data, c_cmdHeaderSize);
 
         // 解析tlv
-        for(size_t i = c_cmdHeaderSize; i < len- 2;)
+        for (size_t i = c_cmdHeaderSize; i < len - 2;)
         {
             TlvSegment tlv;
             uint16_t len = 0x00;
@@ -120,14 +93,14 @@ namespace Device
             i += sizeof(uint32_t);
             memcpy(&len, data + i, sizeof(uint16_t));
             i += sizeof(uint16_t);
-            if(len > 0)
+            if (len > 0)
             {
                 tlv.value.assign(data + i, data + i + len);
                 i += len;
             }
             m_payloads.emplace_back(tlv);
         }
-        
+
         memcpy(&m_packCRC16, data + len - 3, 2);
     }
 
@@ -139,7 +112,7 @@ namespace Device
 
         std::vector<uint8_t> tl;
         tl.resize(sizeof(uint32_t) + sizeof(uint16_t), 0x00);
-        for(auto& it : m_payloads)
+        for (auto& it : m_payloads)
         {
             memcpy(tl.data(), &it.tag, sizeof(uint32_t));
             tl[sizeof(uint32_t)] = ((uint16_t)it.value.size()) & 0xF0;
@@ -154,21 +127,15 @@ namespace Device
         return res;
     }
 
-    uint8_t* CmdProtocolPack::data()
-    {
-        return nullptr;
-    }
+    uint8_t* CmdProtocolPack::data() { return nullptr; }
 
-    const uint8_t* CmdProtocolPack::data() const
-    {
-        return nullptr;
-    }
+    const uint8_t* CmdProtocolPack::data() const { return nullptr; }
 
     size_t CmdProtocolPack::dataLength() const
     {
         size_t len = c_cmdHeaderSize + 2;
 
-        for(auto& it : m_payloads)
+        for (auto& it : m_payloads)
         {
             len += it.value.size();
         }
@@ -184,10 +151,7 @@ namespace Device
         memset(&m_packCRC16, 0x00, sizeof(uint16_t));
     }
 
-    bool CmdProtocolPack::isValid() const
-    {
-        return msgType() != 0x00;
-    }
+    bool CmdProtocolPack::isValid() const { return msgType() != 0x00; }
 
     // ================= TLV 结构定义 =================
     TlvSegment::TlvSegment(const TlvSegment& other)
@@ -196,12 +160,18 @@ namespace Device
         value.assign(other.value.begin(), other.value.end());
     }
 
-    TlvSegment::TlvSegment(uint32_t tag, const std::vector<uint8_t> value)
+    TlvSegment::TlvSegment(uint32_t tag, const std::vector<uint8_t>& value)
     {
-        this-> tag = tag;
+        this->tag = tag;
         this->value.assign(value.begin(), value.end());
     }
-    
+
+    TlvSegment::TlvSegment(uint32_t tag, std::vector<uint8_t>&& value)
+    {
+        this->tag = tag;
+        this->value = std::move(value);
+    }
+
     TlvSegment::TlvSegment(TlvSegment&& other)
     {
         tag = other.tag;
@@ -228,15 +198,16 @@ namespace Device
     EPropertyType checkPropertyType(uint32_t key)
     {
         EPropertyType type = eUnknown;
-        switch(key)
+        switch (key)
         {
-            case cTriggerSource:
-            {
-
-            }break;
-            default:break;
+        case cTriggerSource:
+        {
+        }
+        break;
+        default:
+            break;
         }
 
         return type;
     }
-}
+} // namespace Device

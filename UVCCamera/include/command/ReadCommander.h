@@ -20,6 +20,8 @@ namespace gzs
         protected:
             std::shared_ptr<gzs::dev::ProtocolPack>
             actions(std::shared_ptr<gzs::dev::ProtocolPack> pack) override;
+
+            std::vector<uint8_t> readValue(uint32_t offset, uint32_t len);
         };
     } // namespace app
 } // namespace gzs

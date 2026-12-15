@@ -14,7 +14,8 @@ namespace Device
         std::vector<uint8_t> value = {};    // 长度由length提供 
 
         TlvSegment() = default;
-        TlvSegment(uint32_t tag, const std::vector<uint8_t> value = {});
+        TlvSegment(uint32_t tag, const std::vector<uint8_t>& value = {});
+        TlvSegment(uint32_t tag, std::vector<uint8_t>&& value);
         ~TlvSegment() = default;
         TlvSegment(const TlvSegment& other);
         TlvSegment(TlvSegment&& other);

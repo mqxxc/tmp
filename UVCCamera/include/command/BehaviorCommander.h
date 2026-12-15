@@ -3,6 +3,10 @@
 
 namespace gzs
 {
+    namespace sys
+    {
+        class MmapRegisterBackend;
+    }
     namespace app
     {
         /**
@@ -20,6 +24,13 @@ namespace gzs
         protected:
             std::shared_ptr<gzs::dev::ProtocolPack>
             actions(std::shared_ptr<gzs::dev::ProtocolPack> pack) override;
+
+            int startContinuousTriggering(
+                std::shared_ptr<sys::MmapRegisterBackend> regHander) const;
+            int stopContinuous(
+                std::shared_ptr<sys::MmapRegisterBackend> regHander) const;
+            int triggeronce(
+                std::shared_ptr<sys::MmapRegisterBackend> regHander) const;
         };
     } // namespace app
 } // namespace gzs
