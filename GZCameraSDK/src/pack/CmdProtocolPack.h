@@ -5,7 +5,6 @@
 #include <vector>
 #include <list>
 
-
 namespace Device
 {
     // ================= TLV 结构定义 =================
@@ -15,7 +14,8 @@ namespace Device
         std::vector<uint8_t> value = {};    // 长度由length提供 
 
         TlvSegment() = default;
-        TlvSegment(uint32_t tag, const std::vector<uint8_t> value = {});
+        TlvSegment(uint32_t tag, const std::vector<uint8_t>& value = {});
+        TlvSegment(uint32_t tag, std::vector<uint8_t>&& value);
         ~TlvSegment() = default;
         TlvSegment(const TlvSegment& other);
         TlvSegment(TlvSegment&& other);
@@ -83,6 +83,7 @@ namespace Device
         const uint8_t* data() const override;
         size_t dataLength() const override;
         void clear() override;
+        bool isValid() const override;
 
     private:
         uint32_t countPayloadLen() const;
@@ -184,7 +185,7 @@ namespace Device
 
     // 下发行为ID 
     constexpr uint32_t cOpenDataStream = 0x01;       // 开启数据流,下位机开启连续触发模式
-    constexpr uint32_t cStopDataStream = 0x02;       // 关闭数据流,下位机
-    constexpr uint32_t cSoftTriggerOnce = 0x02;      // 软触发一次
+    constexpr uint32_t cStopDataStream = 0x02;       // 关闭数据流,下位机关闭连续触发模式
+    constexpr uint32_t cSoftTriggerOnce = 0x03;      // 软触发一次
     //constexpr uint16_t c
 }
