@@ -1,7 +1,7 @@
 #pragma once
 #include "include/CameraParams.h"
-#include "include/internal/protocol/usb3/USBInfoDef.h"
-#include "include/internal/protocol/ProtocolBase.h"
+#include "protocol/usb3/USBInfoDef.h"
+#include "protocol/ProtocolBase.h"
 
 #include <cstddef>
 #include <cstdint>

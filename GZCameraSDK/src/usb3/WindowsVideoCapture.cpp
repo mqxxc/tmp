@@ -1,5 +1,5 @@
 #ifdef _WIN32
-#include "include/internal/usb3/WindowsVideoCapture.h"
+#include "usb3/WindowsVideoCapture.h"
 
 #include <windows.h>
 #include <mfapi.h>

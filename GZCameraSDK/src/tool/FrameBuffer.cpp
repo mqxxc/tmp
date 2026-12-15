@@ -1,4 +1,4 @@
-#include "include/internal/tool/FrameBuffer.h"
+#include "tool/FrameBuffer.h"
 #include "include/MvErrorDefine.h"
 
 namespace Tool

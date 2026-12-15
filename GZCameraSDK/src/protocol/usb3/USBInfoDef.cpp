@@ -1,4 +1,4 @@
-#include "include/internal/protocol/usb3/USBInfoDef.h"
+#include "protocol/usb3/USBInfoDef.h"
 
 namespace Protocol
 {

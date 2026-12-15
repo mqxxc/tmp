@@ -1,14 +1,16 @@
-#include "include/internal/usb3/USBCameraDevice.h"
+#include "usb3/USBCameraDevice.h"
 
-#include "include/internal/protocol/usb3/USBTransportLayer.h"
-#include "include/internal/protocol/usb3/libusbDriv.h"
+#include "protocol/usb3/USBTransportLayer.h"
+#include "protocol/usb3/libusbDriv.h"
+#include "pack/CmdProtocolPack.h"
+#include "usb3/WindowsVideoCapture.h"
+#include "tool/SyncEvent.hpp"
+#include "tool/FrameBuffer.h"
+#include "tool/EventDistrib.h"
+#include "tool/PacketAssembler.h"
+
 #include "include/MvErrorDefine.h"
-#include "include/internal/CmdProtocolPack.h"
-#include "include/internal/usb3/WindowsVideoCapture.h"
-#include "include/internal/tool/SyncEvent.hpp"
-#include "include/internal/tool/FrameBuffer.h"
-#include "include/internal/tool/EventDistrib.h"
-#include "include/internal/tool/PacketAssembler.h"
+
 
 namespace USBDevice
 {

@@ -1,5 +1,5 @@
 #pragma once
-#include "include/internal/CmdProtocolPack.h"
+#include "pack/CmdProtocolPack.h"
 
 #include <cstdint>
 #include <cstddef>

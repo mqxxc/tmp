@@ -1,6 +1,6 @@
-#include "include/internal/protocol/usb3/USBTransportLayer.h"
+#include "protocol/usb3/USBTransportLayer.h"
 #include "include/MvErrorDefine.h"
-#include "include/internal/protocol/usb3/libusbDriv.h"
+#include "protocol/usb3/libusbDriv.h"
 
 
 namespace Protocol

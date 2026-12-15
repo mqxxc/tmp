@@ -1,5 +1,5 @@
 #pragma once
-#include "include/internal/protocol/ProtocolBase.h"
+#include "protocol/ProtocolBase.h"
 
 namespace Protocol
 {

@@ -1,7 +1,7 @@
 #include "include/GZCameraDevice.h"
 #include "include/MvErrorDefine.h"
 
-#include "include/internal/usb3/USBCameraDevice.h"
+#include "usb3/USBCameraDevice.h"
 
 int SearchDevice(IN uint32_t nTLayerType, IN OUT MV_CC_DEVICE_INFO_LIST& infoList)
 {

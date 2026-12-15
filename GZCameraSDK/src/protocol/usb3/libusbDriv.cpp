@@ -1,4 +1,4 @@
-#include "include/internal/protocol/usb3/libusbDriv.h"
+#include "protocol/usb3/libusbDriv.h"
 #include "include/MvErrorDefine.h"
 
 #include "libusb/libusb.h"

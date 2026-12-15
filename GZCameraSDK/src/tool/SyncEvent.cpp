@@ -1,4 +1,4 @@
-#include "include/internal/tool/SyncEvent.hpp"
+#include "tool/SyncEvent.hpp"
 
 namespace Tool
 {
