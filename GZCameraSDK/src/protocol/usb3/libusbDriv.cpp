@@ -1279,7 +1279,7 @@ namespace Protocol
         request->callback = std::move(callback);
         request->buffer = data;                 // 拷贝，调用方不必保活
         request->transfer = endpointType == LIBUSB_TRANSFER_TYPE_ISOCHRONOUS ?
-                libusb_alloc_transfer(data.size() + endpoint.wBytesPerInterval - 1 / endpoint.wBytesPerInterval) :
+                libusb_alloc_transfer(static_cast<uint16_t>(data.size()) + endpoint.wBytesPerInterval - 1 / endpoint.wBytesPerInterval) :
                 libusb_alloc_transfer(0);
 
         if (request->transfer == nullptr)
@@ -1338,7 +1338,7 @@ namespace Protocol
                                 LIBUSB_REQUEST_TYPE_CLASS, 
                                 controlSelector << 8,
                                 (entityId << 8) | endpoint.interfaceNumber,
-                                data.size());
+                                static_cast<uint16_t>(data.size()));
 
             libusb_fill_control_transfer(request->transfer,
                                 handle,
@@ -1354,7 +1354,7 @@ namespace Protocol
                             point,
                             request->buffer.data(),
                             static_cast<int>(request->buffer.size()),
-                            data.size() + endpoint.wBytesPerInterval - 1 / endpoint.wBytesPerInterval,
+                            static_cast<int>(data.size()) + endpoint.wBytesPerInterval - 1 / endpoint.wBytesPerInterval,
                             &libusbDrivImpl::onWriteComplete,
                             request,
                             static_cast<unsigned int>(timeoutMs));

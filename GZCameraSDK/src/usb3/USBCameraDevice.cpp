@@ -213,7 +213,7 @@ namespace USBDevice
         }
 
         std::vector<uint8_t> tmp = pack.toData();
-        return m_pUSBDevice->send(tmp.data(), tmp.size());
+        return m_pUSBDevice->send(tmp.data(), tmp.size(), timeoutMs);
     }
 
     int USBCameraDevice::startStreaming()
@@ -288,7 +288,7 @@ namespace USBDevice
         return MV_OK;
         // TODO 后续可模仿GenICam做解析
         // 1.在打开设备之后静默初始化属性清单,需考虑初始化清单未完成的情况
-        // 2.打开设备就初始化清单,需考虑设备打开成功，初始化失败的问题;打开设备函数执行事件过长
+        // 2.打开设备就初始化清单,需考虑设备打开成功，初始化失败的问题;打开设备函数执行时间过长
     }
 
     int USBCameraDevice::setProperty(IN uint32_t key, IN OUT const std::any& value)

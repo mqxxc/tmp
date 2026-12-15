@@ -7,11 +7,19 @@
 
 namespace Protocol
 {
+    /**
+     * @brief 协议状态
+     * 
+     */
     struct ProtocolStatus
     {
         // TODO 结构内容待定
     };
 
+    /**
+     * @brief 协议能力
+     * 
+     */
     struct ProtocolCapabilities
     {
         // TODO 结构体内容待定
