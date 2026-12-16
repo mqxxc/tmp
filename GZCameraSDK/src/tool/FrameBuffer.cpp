@@ -1,13 +1,37 @@
 #include "tool/FrameBuffer.h"
+
 #include "include/MvErrorDefine.h"
+
+#include "MemoryPool.h"
 
 namespace Tool
 {
+    FrameBuffer::FrameBuffer(uint32_t unitImageSize)
+    {
+        gzs::utl::MemoryPool::Options potions;
+        if(unitImageSize != 0)
+        {
+            potions.chunkSize = unitImageSize * 4;
+        }
+        
+        m_memoryPool = new gzs::utl::MemoryPool(potions);
+    }
+
+    FrameBuffer::~FrameBuffer()
+    {
+        if(m_memoryPool != nullptr)
+        {
+            m_memoryPool->releaseAll();
+            delete m_memoryPool;
+        }
+    }
+
     void FrameBuffer::setMaxImageNodeCount(uint16_t count)
     {
         m_nodeMutex.lock();
 
-        m_imageBuffer.resize(count);
+        clear();
+        m_nodeList.resize(count);
 
         m_nodeMutex.unlock();
     }
@@ -27,11 +51,11 @@ namespace Tool
         m_headIndex = 0;
         m_tailIndex = 0;
 
-        for(auto& it : m_imageBuffer)
+        for(auto& it : m_nodeList)
         {
-            delete[] it.pBufAddr;
+            m_memoryPool->deallocate(it.pBufAddr);
         }
-        m_imageBuffer.clear();
+        m_nodeList.clear();
 
         m_nodeMutex.unlock();
     }
@@ -45,7 +69,7 @@ namespace Tool
             return MV_E_PARAMETER;
         }
 
-        outFrame = &m_imageBuffer[m_headIndex + index];
+        outFrame = &m_nodeList[m_headIndex + index];
         return  MV_OK;
     }
 
@@ -59,22 +83,27 @@ namespace Tool
         }
 
         // 移动数据
-        outFrame.pBufAddr = m_imageBuffer[m_headIndex].pBufAddr;
-        outFrame.stFrameInfo = std::move(m_imageBuffer[m_headIndex].stFrameInfo);
-        memcpy(outFrame.nRes, m_imageBuffer[m_headIndex].nRes, sizeof(outFrame.nRes));
+        outFrame.pBufAddr = m_nodeList[m_headIndex].pBufAddr;
+        outFrame.stFrameInfo = std::move(m_nodeList[m_headIndex].stFrameInfo);
+        memcpy(outFrame.nRes, m_nodeList[m_headIndex].nRes, sizeof(outFrame.nRes));
 
         // 移动索引
         ++m_headIndex;
-        if(m_headIndex >= m_imageBuffer.size())
+        if(m_headIndex >= m_nodeList.size())
         {
-            m_headIndex %= m_imageBuffer.size();
+            m_headIndex %= m_nodeList.size();
         }
         --m_effectiveLen;
 
         return MV_OK;
     }
 
-    int FrameBuffer::push(MV_FRAME_OUT& frame)
+    void FrameBuffer::releaseFrame(const MV_FRAME_OUT& frame)
+    {
+        m_memoryPool->deallocate(frame.pBufAddr);
+    }
+
+    int FrameBuffer::push(const MV_FRAME_OUT& frame)
     {
         std::lock_guard<std::mutex> lock(m_nodeMutex);
 
@@ -83,43 +112,36 @@ namespace Tool
             return MV_E_NOOUTBUF;
         }
 
-        if(m_effectiveLen == m_imageBuffer.size())
+        if(m_effectiveLen == m_nodeList.size())
         {// 当前缓冲区已经满了,将队头的数据丢弃
 
-            delete[] m_imageBuffer[m_headIndex].pBufAddr;
+            delete[] m_nodeList[m_headIndex].pBufAddr;
 
             ++m_headIndex;
-            if(m_headIndex >= m_imageBuffer.size())
+            if(m_headIndex >= m_nodeList.size())
             {
-                m_headIndex %= m_imageBuffer.size();
+                m_headIndex %= m_nodeList.size();
             }
             --m_effectiveLen;
         }
 
         // 转移数据
-
-        uint16_t tmpTail = m_tailIndex -1;
-        if(tmpTail < m_headIndex)
-        {// 原先无数据
-            tmpTail = m_headIndex;
-        }
-        else if(tmpTail >= m_imageBuffer.size())
+        uint16_t tmpTail = m_tailIndex + 1;
+        if(tmpTail >= m_nodeList.size())
         {
-            tmpTail %= m_imageBuffer.size();
+            tmpTail %= m_nodeList.size();
         }
 
-        m_imageBuffer[tmpTail].pBufAddr = frame.pBufAddr;
-        m_imageBuffer[tmpTail].stFrameInfo = frame.stFrameInfo;
-        memcpy(m_imageBuffer[tmpTail].nRes, frame.nRes, sizeof(frame.nRes));
+        auto& node = m_nodeList[tmpTail];
+        node.pBufAddr = static_cast<uint8_t*>(m_memoryPool->allocate(frame.stFrameInfo.nFrameLenEx));
+        memcpy(node.pBufAddr, frame.pBufAddr, frame.stFrameInfo.nFrameLenEx);
+
+        m_nodeList[tmpTail].stFrameInfo = frame.stFrameInfo;
+        memcpy(m_nodeList[tmpTail].nRes, frame.nRes, sizeof(frame.nRes));
 
         // 移动索引
         m_tailIndex = tmpTail;
         ++m_effectiveLen;
-
-        // 清理传入参数
-        frame.pBufAddr = nullptr;
-        frame.stFrameInfo.nFrameLenEx = 0;
-        frame.stFrameInfo.nFrameLen = 0;
 
         return MV_OK;
     }

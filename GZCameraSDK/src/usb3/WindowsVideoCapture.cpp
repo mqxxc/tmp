@@ -533,7 +533,7 @@ namespace USBDevice
                 frame.stFrameInfo.nFrameLenEx = currentLength;
                 
                 frame.stFrameInfo.nHostTimeStamp = static_cast<uint64_t>(timestamp);
-                frame.stFrameInfo.nFrameNum = frameId++;
+                frame.stFrameInfo.nFrameNum = static_cast<uint32_t>(frameId++);
 
                 // 11. 回调上层
                 try

@@ -59,7 +59,7 @@ namespace USBDevice
 
         int isDeviceAccessible(IN uint32_t accessMode) override;
 
-        int setTriggerMode(IN int mode) override;
+        int setTriggerMode(IN uint32_t mode) override;
         void setTriggerCallBackFun(IN gzs::dev::OutputImageCallBack fun, IN void* userData) override;
         int setCurTriggerSource(IN uint32_t value) override;
 

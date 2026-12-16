@@ -63,7 +63,7 @@ namespace gzs::dev
          * @param mode MV_CAM_TRIGGER_MODE枚举
          * @return int MV_OK:成功 其他:错误码
          */
-        virtual int setTriggerMode(IN int mode) = 0;
+        virtual int setTriggerMode(IN uint32_t mode) = 0;
 
         /**
          * @brief 设置触发源(软/硬触发) 仅在触发模式开启时生效

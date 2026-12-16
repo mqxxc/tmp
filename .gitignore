@@ -1,7 +1,9 @@
 .vscode
+.cache
 build
 doc
 back
+test
 
 CMakeUserPresets.json
 UserConfig.cmake

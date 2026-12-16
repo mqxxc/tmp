@@ -121,6 +121,14 @@ namespace USBDevice
 
     int USBCameraDevice::connectDevice(const MV_CC_DEVICE_INFO& info)
     {
+        // 创建缓冲区节点
+        if(m_frameBuffer == nullptr)
+        {
+            // TODO 设置图像大小的原因是可以方便内存池针对性优化
+            m_frameBuffer = new Tool::FrameBuffer();
+        }
+        m_frameBuffer->setMaxImageNodeCount(c_DefaultFrameNode);
+
         if(info.nDevTypeInfo != MV_USB_DEVICE)
         {
             return MV_E_PARAMETER;
@@ -159,25 +167,17 @@ namespace USBDevice
         {
             if(m_videoCap->open(info.SpecialInfo.stUsb3VInfo.idVendor, info.SpecialInfo.stUsb3VInfo.idProduct, ""))
             {
-                return MV_OK;
+                // 开启控制输入端点流
+                return m_pUSBDevice->setReceiveCrtInfoBackCall(
+                    std::bind(&USBCameraDevice::captureCtrInData,
+                        this, std::placeholders::_1,std::placeholders::_2,
+                        std::placeholders::_3,std::placeholders::_4), nullptr);
             }
 
             // 系统驱动打开视频流失败
             return MV_E_USB_UNKNOW;
         }
-
-        // 创建缓冲区节点
-        if(m_frameBuffer != nullptr)
-        {
-            m_frameBuffer = new Tool::FrameBuffer;
-        }
-        m_frameBuffer->setMaxImageNodeCount(c_DefaultFrameNode);
-
-        // 开启控制输入端点流
-        return m_pUSBDevice->setReceiveCrtInfoBackCall(
-            std::bind(&USBCameraDevice::captureCtrInData,
-                this, std::placeholders::_1,std::placeholders::_2,
-                std::placeholders::_3,std::placeholders::_4), nullptr);
+        return MV_E_USB_UNKNOW;
     }
 
     void USBCameraDevice::disconnectDevice()
@@ -313,6 +313,15 @@ namespace USBDevice
             {
                 tvlValue.resize(sizeof(int64_t));
                 memcpy(tvlValue.data(), valuePtr, sizeof(int64_t));
+            }
+        }
+        else if(typeid(uint32_t).hash_code() == type)
+        {// 32位整数类型
+            auto valuePtr = std::any_cast<uint32_t>(&value);
+            if(valuePtr != nullptr)
+            {
+                tvlValue.resize(sizeof(uint32_t));
+                memcpy(tvlValue.data(), valuePtr, sizeof(uint32_t));
             }
         }
         else if(typeid(float).hash_code() == type)
@@ -578,8 +587,8 @@ namespace USBDevice
                 if(frame.pBufAddr != nullptr)
                 {
                     m_outputImageCallBack(frame.pBufAddr, &frame.stFrameInfo, m_pOutputImageData);
-                    delete[] frame.pBufAddr;
                 }
+                m_frameBuffer->releaseFrame(frame);
             }
         }break;
         case eConsolidatedCtr:
