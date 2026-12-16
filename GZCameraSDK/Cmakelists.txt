@@ -8,8 +8,19 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 #变量以及宏设置
+add_compile_definitions(PRODUCT_VERSION="${PROJECT_VERSION}")
+add_compile_definitions(MV_CAMCTRL_EXPORTS)
 
 #源码内容
+if(WIN32)
+    # 从模板生成 .rc 文件到构建目录，避免污染源码树[reference:3]
+    configure_file(
+        ${CMAKE_CURRENT_SOURCE_DIR}/rc/win/version.rc.in
+        ${CMAKE_CURRENT_SOURCE_DIR}/rc/win/version.rc
+        @ONLY
+    )
+endif()
+
 FILE (GLOB_RECURSE FILE_INCLUDE CONFIGURE_DEPENDS include/*.h include/*.hpp)
 FILE (GLOB_RECURSE FILE_SRC CONFIGURE_DEPENDS src/*.cpp)
 
@@ -25,15 +36,19 @@ else()
     )
 endif()
 
+if(WIN32)
+    # 将生成的 .rc 文件作为源文件关联到 DLL 目标
+    target_sources(${PROJECT_NAME} PRIVATE 
+        ${CMAKE_CURRENT_SOURCE_DIR}/rc/win/version.rc
+    )
+endif()
+
+#依赖配置
 target_include_directories(${PROJECT_NAME} PRIVATE
     ${CMAKE_SOURCE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
 
-#配置
-add_compile_definitions(MV_CAMCTRL_EXPORTS)
-
-#第三方依赖
 find_package(libusb)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE

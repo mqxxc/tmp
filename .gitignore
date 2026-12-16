@@ -8,3 +8,5 @@ test
 CMakeUserPresets.json
 UserConfig.cmake
 .clangd
+.clang-format
+version.rc
