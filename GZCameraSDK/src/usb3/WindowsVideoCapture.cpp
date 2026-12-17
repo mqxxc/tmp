@@ -1,19 +1,19 @@
 #ifdef _WIN32
 #include "usb3/WindowsVideoCapture.h"
 
-#include <windows.h>
 #include <mfapi.h>
+#include <mferror.h>
 #include <mfidl.h>
 #include <mfreadwrite.h>
-#include <mferror.h>
+#include <windows.h>
 #include <wrl/client.h>
 
 #include <algorithm>
 #include <future>
-#include <cstring>
-#include <memory>
-#include <vector>
 #include <string>
+#include <vector>
+#include <chrono>
+
 
 #pragma comment(lib, "mfplat.lib")
 #pragma comment(lib, "mfreadwrite.lib")
@@ -23,7 +23,6 @@
 
 using Microsoft::WRL::ComPtr;
 
-
 namespace USBDevice
 {
     std::wstring Utf8ToWide(const std::string& str)
@@ -31,17 +30,14 @@ namespace USBDevice
         if (str.empty())
             return {};
 
-        int len = MultiByteToWideChar(
-            CP_UTF8, 0, str.c_str(), -1, nullptr, 0);
+        int len = MultiByteToWideChar(CP_UTF8, 0, str.c_str(), -1, nullptr, 0);
 
         if (len <= 0)
             return {};
 
         std::wstring result(len, L'\0');
 
-        MultiByteToWideChar(
-            CP_UTF8, 0, str.c_str(), -1,
-            result.data(), len);
+        MultiByteToWideChar(CP_UTF8, 0, str.c_str(), -1, result.data(), len);
 
         result.resize(len - 1);
 
@@ -53,40 +49,31 @@ namespace USBDevice
         if (str.empty())
             return {};
 
-        int len = WideCharToMultiByte(
-            CP_UTF8, 0, str.c_str(), -1,
-            nullptr, 0, nullptr, nullptr);
+        int len = WideCharToMultiByte(CP_UTF8, 0, str.c_str(), -1, nullptr, 0,
+                                      nullptr, nullptr);
 
         if (len <= 0)
             return {};
 
         std::string result(len, '\0');
 
-        WideCharToMultiByte(
-            CP_UTF8, 0, str.c_str(), -1,
-            result.data(), len, nullptr, nullptr);
+        WideCharToMultiByte(CP_UTF8, 0, str.c_str(), -1, result.data(), len,
+                            nullptr, nullptr);
 
         result.resize(len - 1);
 
         return result;
     }
 
-    WindowsVideoCapture::WindowsVideoCapture()
-        : IVideoCapture()
-    {
-    }
+    WindowsVideoCapture::WindowsVideoCapture() : IVideoCapture() {}
 
-    WindowsVideoCapture::~WindowsVideoCapture()
-    {
-        close();
-    }
+    WindowsVideoCapture::~WindowsVideoCapture() { close(); }
 
-    std::vector<CameraInfo> WindowsVideoCapture::enumerate() 
+    std::vector<CameraInfo> WindowsVideoCapture::enumerate()
     {
         std::vector<CameraInfo> result;
 
-        HRESULT hr = CoInitializeEx(
-            nullptr, COINIT_MULTITHREADED);
+        HRESULT hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 
         bool needUninitialize = SUCCEEDED(hr);
 
@@ -105,8 +92,7 @@ namespace USBDevice
 
         ComPtr<IMFAttributes> attributes;
 
-        hr = MFCreateAttributes(
-            &attributes, 1);
+        hr = MFCreateAttributes(&attributes, 1);
 
         if (SUCCEEDED(hr))
         {
@@ -120,10 +106,7 @@ namespace USBDevice
 
         if (SUCCEEDED(hr))
         {
-            hr = MFEnumDeviceSources(
-                attributes.Get(),
-                &devices,
-                &count);
+            hr = MFEnumDeviceSources(attributes.Get(), &devices, &count);
         }
 
         if (SUCCEEDED(hr))
@@ -139,18 +122,16 @@ namespace USBDevice
                 UINT32 linkLength = 0;
 
                 if (SUCCEEDED(devices[i]->GetAllocatedString(
-                    MF_DEVSOURCE_ATTRIBUTE_FRIENDLY_NAME,
-                    &name,
-                    &nameLength)))
+                        MF_DEVSOURCE_ATTRIBUTE_FRIENDLY_NAME, &name,
+                        &nameLength)))
                 {
                     info.name = WideToUtf8(name);
                     CoTaskMemFree(name);
                 }
 
                 if (SUCCEEDED(devices[i]->GetAllocatedString(
-                    MF_DEVSOURCE_ATTRIBUTE_SOURCE_TYPE_VIDCAP_SYMBOLIC_LINK,
-                    &symbolicLink,
-                    &linkLength)))
+                        MF_DEVSOURCE_ATTRIBUTE_SOURCE_TYPE_VIDCAP_SYMBOLIC_LINK,
+                        &symbolicLink, &linkLength)))
                 {
                     info.id = WideToUtf8(symbolicLink);
                     CoTaskMemFree(symbolicLink);
@@ -177,7 +158,8 @@ namespace USBDevice
         return result;
     }
 
-    bool WindowsVideoCapture::open(uint16_t VID, uint16_t PID, const std::string& serialNumber) 
+    bool WindowsVideoCapture::open(uint16_t VID, uint16_t PID,
+                                   const std::string& serialNumber)
     {
         std::lock_guard<std::mutex> lock(mutex_);
 
@@ -187,11 +169,11 @@ namespace USBDevice
         auto devices = enumerate();
 
         auto it = std::find_if(
-            devices.begin(),
-            devices.end(),
+            devices.begin(), devices.end(),
             [&](const CameraInfo& info)
             {
-                return info.vendorId == VID && info.productId == PID;       // TODO 存在匹配错设备的可能性
+                return info.vendorId == VID &&
+                       info.productId == PID; // TODO 存在匹配错设备的可能性
             });
 
         if (it == devices.end())
@@ -203,12 +185,12 @@ namespace USBDevice
         return true;
     }
 
-    bool WindowsVideoCapture::setFormat(const VideoFormat& format) 
+    bool WindowsVideoCapture::setFormat(const VideoFormat& format)
     {
         return false;
     }
 
-    bool WindowsVideoCapture::start(FrameCallback callback) 
+    bool WindowsVideoCapture::start(FrameCallback callback)
     {
         std::string deviceId;
         VideoFormat format;
@@ -228,16 +210,11 @@ namespace USBDevice
         std::promise<long> promise;
         auto future = promise.get_future();
 
-        worker_ = std::thread(
-            &WindowsVideoCapture::captureThread,
-            this,
-            deviceId,
-            format,
-            std::move(callback),
-            std::move(promise));
+        worker_ =
+            std::thread(&WindowsVideoCapture::captureThread, this, deviceId,
+                        format, std::move(callback), std::move(promise));
 
-        HRESULT hr = static_cast<HRESULT>(
-            future.get());
+        HRESULT hr = static_cast<HRESULT>(future.get());
 
         if (FAILED(hr))
         {
@@ -252,15 +229,14 @@ namespace USBDevice
         return true;
     }
 
-    void WindowsVideoCapture::stop() 
+    void WindowsVideoCapture::stop()
     {
-         running_ = false;
+        running_ = false;
 
         if (worker_.joinable())
         {
             // 不允许从采集回调线程直接调用 stop()
-            if (worker_.get_id() ==
-                std::this_thread::get_id())
+            if (worker_.get_id() == std::this_thread::get_id())
             {
                 return;
             }
@@ -269,7 +245,7 @@ namespace USBDevice
         }
     }
 
-    void WindowsVideoCapture::close() 
+    void WindowsVideoCapture::close()
     {
         stop();
 
@@ -281,10 +257,12 @@ namespace USBDevice
         format_ = {};
     }
 
-    void WindowsVideoCapture::captureThread(std::string deviceId, VideoFormat format, FrameCallback callback, std::promise<long> ready)
+    void WindowsVideoCapture::captureThread(std::string deviceId,
+                                            VideoFormat format,
+                                            FrameCallback callback,
+                                            std::promise<long> ready)
     {
-         HRESULT hr = CoInitializeEx(
-        nullptr, COINIT_MULTITHREADED);
+        HRESULT hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 
         bool comInitialized = SUCCEEDED(hr);
 
@@ -319,8 +297,9 @@ namespace USBDevice
             }
         };
 
-        //创建清理函数
-        auto cleanup = [&](){
+        // 创建清理函数
+        auto cleanup = [&]()
+        {
             if (!readySent)
                 fail(hr);
 
@@ -340,8 +319,7 @@ namespace USBDevice
         };
 
         // 1. 创建设备属性
-        hr = MFCreateAttributes(
-            &attributes, 2);
+        hr = MFCreateAttributes(&attributes, 2);
 
         if (FAILED(hr))
         {
@@ -349,9 +327,9 @@ namespace USBDevice
             return;
         }
 
-        hr = attributes->SetGUID(
-            MF_DEVSOURCE_ATTRIBUTE_SOURCE_TYPE,
-            MF_DEVSOURCE_ATTRIBUTE_SOURCE_TYPE_VIDCAP_GUID);
+        hr =
+            attributes->SetGUID(MF_DEVSOURCE_ATTRIBUTE_SOURCE_TYPE,
+                                MF_DEVSOURCE_ATTRIBUTE_SOURCE_TYPE_VIDCAP_GUID);
 
         if (FAILED(hr))
         {
@@ -375,9 +353,7 @@ namespace USBDevice
         }
 
         // 3. 创建设备激活对象
-        hr = MFCreateDeviceSourceActivate(
-            attributes.Get(),
-            &activate);
+        hr = MFCreateDeviceSourceActivate(attributes.Get(), &activate);
 
         if (FAILED(hr))
         {
@@ -386,8 +362,7 @@ namespace USBDevice
         }
 
         // 4. 激活摄像头
-        hr = activate->ActivateObject(
-            IID_PPV_ARGS(&source));
+        hr = activate->ActivateObject(IID_PPV_ARGS(&source));
 
         if (FAILED(hr))
         {
@@ -396,10 +371,8 @@ namespace USBDevice
         }
 
         // 5. 创建 Source Reader
-        hr = MFCreateSourceReaderFromMediaSource(
-            source.Get(),
-            nullptr,
-            &reader);
+        hr =
+            MFCreateSourceReaderFromMediaSource(source.Get(), nullptr, &reader);
 
         if (FAILED(hr))
         {
@@ -412,8 +385,7 @@ namespace USBDevice
             ComPtr<IMFMediaType> mediaType;
 
             HRESULT hr = reader->GetCurrentMediaType(
-                MF_SOURCE_READER_FIRST_VIDEO_STREAM,
-                &mediaType);
+                MF_SOURCE_READER_FIRST_VIDEO_STREAM, &mediaType);
 
             if (FAILED(hr))
             {
@@ -421,9 +393,7 @@ namespace USBDevice
                 return;
             }
 
-            hr = mediaType->SetGUID(
-                MF_MT_MAJOR_TYPE,
-                MFMediaType_Video);
+            hr = mediaType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
 
             if (FAILED(hr))
             {
@@ -431,11 +401,8 @@ namespace USBDevice
                 return;
             }
 
-            hr = MFSetAttributeRatio(
-                mediaType.Get(),
-                MF_MT_FRAME_RATE,
-                format.fps,
-                1);
+            hr = MFSetAttributeRatio(mediaType.Get(), MF_MT_FRAME_RATE,
+                                     format.fps, 1);
 
             if (FAILED(hr))
             {
@@ -443,9 +410,8 @@ namespace USBDevice
                 return;
             }
 
-            hr = mediaType->SetUINT32(
-                MF_MT_INTERLACE_MODE,
-                MFVideoInterlace_Progressive);
+            hr = mediaType->SetUINT32(MF_MT_INTERLACE_MODE,
+                                      MFVideoInterlace_Progressive);
 
             if (FAILED(hr))
             {
@@ -455,9 +421,7 @@ namespace USBDevice
 
             // 7. 应用视频格式
             hr = reader->SetCurrentMediaType(
-                MF_SOURCE_READER_FIRST_VIDEO_STREAM,
-                nullptr,
-                mediaType.Get());
+                MF_SOURCE_READER_FIRST_VIDEO_STREAM, nullptr, mediaType.Get());
 
             if (FAILED(hr))
             {
@@ -483,13 +447,9 @@ namespace USBDevice
 
                 ComPtr<IMFSample> sample;
 
-                hr = reader->ReadSample(
-                    MF_SOURCE_READER_FIRST_VIDEO_STREAM,
-                    0,
-                    &streamIndex,
-                    &streamFlags,
-                    &timestamp,
-                    &sample);
+                hr = reader->ReadSample(MF_SOURCE_READER_FIRST_VIDEO_STREAM, 0,
+                                        &streamIndex, &streamFlags, &timestamp,
+                                        &sample);
 
                 if (FAILED(hr))
                     continue;
@@ -506,8 +466,7 @@ namespace USBDevice
                 // 9. 转换为连续内存
                 ComPtr<IMFMediaBuffer> buffer;
 
-                hr = sample->ConvertToContiguousBuffer(
-                    &buffer);
+                hr = sample->ConvertToContiguousBuffer(&buffer);
 
                 if (FAILED(hr))
                     continue;
@@ -517,23 +476,23 @@ namespace USBDevice
                 DWORD maxLength = 0;
                 DWORD currentLength = 0;
 
-                hr = buffer->Lock(
-                    &data,
-                    &maxLength,
-                    &currentLength);
+                hr = buffer->Lock(&data, &maxLength, &currentLength);
 
                 if (FAILED(hr))
                     continue;
 
-                // 10. 构造 SDK Frame
+                // 10. //TODO 构造 SDK Frame
+                auto now = std::chrono::system_clock::now();
 
                 MV_FRAME_OUT frame;
                 frame.pBufAddr = data;
                 frame.stFrameInfo.nFrameLen = currentLength;
                 frame.stFrameInfo.nFrameLenEx = currentLength;
-                
-                frame.stFrameInfo.nHostTimeStamp = static_cast<uint64_t>(timestamp);
-                frame.stFrameInfo.nFrameNum = static_cast<uint32_t>(frameId++);
+                frame.stFrameInfo.nFrameNum = frameId++;
+                frame.stFrameInfo.nHostTimeStamp = static_cast<uint64_t>(
+                    std::chrono::duration_cast<std::chrono::milliseconds>(
+                        now.time_since_epoch())
+                        .count());
 
                 // 11. 回调上层
                 try
@@ -541,7 +500,7 @@ namespace USBDevice
                     callback(frame);
                 }
                 catch (...)
-                {// 防止用户回调异常破坏采集线程
+                { // 防止用户回调异常破坏采集线程
                 }
 
                 // data声明周期结束
@@ -549,6 +508,6 @@ namespace USBDevice
             }
         }
     }
-}
+} // namespace USBDevice
 
 #endif

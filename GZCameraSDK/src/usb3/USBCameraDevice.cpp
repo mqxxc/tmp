@@ -522,7 +522,7 @@ namespace USBDevice
         return MV_E_SUPPORT;
     }
 
-    int USBCameraDevice::setTriggerMode(IN int mode)
+    int USBCameraDevice::setTriggerMode(IN uint32_t mode)
     {
         return setProperty(Device::cTriggerMode, mode);
     }

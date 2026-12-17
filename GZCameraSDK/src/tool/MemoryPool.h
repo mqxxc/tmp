@@ -442,7 +442,7 @@ namespace gzs::utl
 
         mutable std::mutex m_mutex;
         std::map<std::size_t, FreeList> m_freeLists;
-        std::vector<Chunk> m_chunks;
+        std::list<Chunk> m_chunks;
 
         std::size_t m_upstreamBytes = 0;
         std::size_t m_inUseBytes = 0;
